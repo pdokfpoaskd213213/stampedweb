@@ -2,15 +2,15 @@ import type { Metadata, Viewport } from "next";
 import "../styles/globals.css";
 
 export const metadata: Metadata = {
-  title: "stamped — lyrics, meanings & the stories behind them",
-  description: "stamped is an independent archive of song lyrics and the many ways people read them.",
+  title: "stamped — sözler, anlamlar ve arkasındaki hikâyeler",
+  description: "stamped, şarkı sözlerinin ve onları okumanın pek çok yolunun bağımsız arşividir.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="tr" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />

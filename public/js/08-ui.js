@@ -17,7 +17,7 @@ const Overlay = {
     wrap.dataset.ov = id;
     wrap.innerHTML = `<div class="scrim" data-close></div>
       <div class="${kind} ${wide ? "wide" : ""}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-        <div class="mh"><h3>${title}</h3><button class="icon-btn" data-close aria-label="Close">${icon("x")}</button></div>
+        <div class="mh"><h3>${title}</h3><button class="icon-btn" data-close aria-label="Kapat">${icon("x")}</button></div>
         <div class="mb">${body}</div>${footer ? `<div class="mf">${footer}</div>` : ""}
       </div>`;
     $("#overlay").appendChild(wrap);
@@ -35,13 +35,13 @@ const Overlay = {
 };
 const openModal = (o) => Overlay.open("modal", o);
 const openDrawer = (o) => Overlay.open("drawer", o);
-function confirmDialog({ title = "Are you sure?", text = "", confirm = "Confirm", danger = false }) {
+function confirmDialog({ title = "Emin misin?", text = "", confirm = "Onayla", danger = false }) {
   return new Promise((resolve) => {
     let done = false;
     openModal({
       title: esc(title),
       body: `<p style="margin:0;color:var(--ink-2);font-size:15px;line-height:1.6">${text}</p>`,
-      footer: `<button class="btn quiet" data-close>Cancel</button><button class="btn ${danger ? "danger" : ""}" data-ok>${esc(confirm)}</button>`,
+      footer: `<button class="btn quiet" data-close>Vazgeç</button><button class="btn ${danger ? "danger" : ""}" data-ok>${esc(confirm)}</button>`,
       onMount: (p, close) => { p.querySelector("[data-ok]").addEventListener("click", () => { done = true; resolve(true); close(); }); setTimeout(() => p.querySelector("[data-ok]").focus(), 40); },
       onClose: () => { if (!done) resolve(false); }
     });

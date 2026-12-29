@@ -11,15 +11,15 @@ const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const norm = (w) => String(w).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]/gu, "");
 const stripHtml = (h) => { const d = new DOMParser().parseFromString(h || "", "text/html").body; return (d.textContent || "").replace(/\s+/g, " ").trim(); };
 const pad2 = (n) => String(n).padStart(2, "0");
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
 function fmtDate(iso) { if (!iso) return "—"; const d = new Date(iso); if (isNaN(d)) return "—"; return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; }
 function fmtYear(iso) { const d = new Date(iso); return isNaN(d) ? "—" : d.getFullYear(); }
 function relTime(iso) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return "just now";
-  if (s < 3600) return Math.floor(s / 60) + "m ago";
-  if (s < 86400) return Math.floor(s / 3600) + "h ago";
-  if (s < 86400 * 30) return Math.floor(s / 86400) + "d ago";
+  if (s < 60) return "az önce";
+  if (s < 3600) return Math.floor(s / 60) + " dk önce";
+  if (s < 86400) return Math.floor(s / 3600) + " sa önce";
+  if (s < 86400 * 30) return Math.floor(s / 86400) + " gün önce";
   return fmtDate(iso);
 }
 function fmtNum(n) { n = +n || 0; if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M"; if (n >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "k"; return String(n); }

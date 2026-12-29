@@ -8,7 +8,7 @@ const Account = (() => {
   const can = () => !REMOTE || !!REMOTE.member();
 
   function gate() {
-    return `<div class="signin-gate"><p>Posting isn’t open yet. GTA World sign-in is coming soon.</p></div>`;
+    return `<div class="signin-gate"><p>Yorum yazma henüz kapalı. GTA World girişi yakında.</p></div>`;
   }
 
   async function reload() {
@@ -19,37 +19,37 @@ const Account = (() => {
   const LOGIN_DOMAIN = "@stamped.local";
 
   const MESSAGES = {
-    invalid_credentials: "Username or password is incorrect.",
-    not_admin: "This account doesn’t have admin access.",
-    over_request_rate_limit: "Too many attempts. Wait a minute and try again."
+    invalid_credentials: "Kullanıcı adı ya da şifre yanlış.",
+    not_admin: "Bu hesabın yönetici yetkisi yok.",
+    over_request_rate_limit: "Çok fazla deneme. Bir dakika sonra tekrar dene."
   };
 
   function open() {
     openModal({
-      title: "Sign in",
+      title: "Giriş yap",
       body: `<form class="auth-form" novalidate>
-        <div class="field"><label for="auUser">Username</label><input class="inp" id="auUser" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
-        <div class="field"><label for="auPass">Password</label><input class="inp" id="auPass" type="password" autocomplete="current-password"></div>
+        <div class="field"><label for="auUser">Kullanıcı adı</label><input class="inp" id="auUser" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
+        <div class="field"><label for="auPass">Şifre</label><input class="inp" id="auPass" type="password" autocomplete="current-password"></div>
         <p class="auth-err" role="alert"></p>
-        <button class="btn accent" type="submit">Sign in</button>
+        <button class="btn accent" type="submit">Giriş yap</button>
       </form>`,
       onMount: (p, close) => {
         const form = p.querySelector("form"), err = p.querySelector(".auth-err"), send = form.querySelector("[type=submit]");
         form.addEventListener("submit", async (e) => {
           e.preventDefault();
           const user = $("#auUser", p).value.trim().toLowerCase(), pass = $("#auPass", p).value;
-          err.textContent = !/^[a-z0-9._-]+$/.test(user) ? "Please enter your username." : !pass ? "Please enter your password." : "";
+          err.textContent = !/^[a-z0-9._-]+$/.test(user) ? "Kullanıcı adını yaz." : !pass ? "Şifreni yaz." : "";
           if (err.textContent) return;
           send.disabled = true;
           try {
             await REMOTE.signIn(user + LOGIN_DOMAIN, pass);
           } catch (ex) {
-            err.textContent = MESSAGES[ex.code] || "Something went wrong. Please try again.";
+            err.textContent = MESSAGES[ex.code] || "Bir sorun oldu. Tekrar dene.";
             send.disabled = false;
             return;
           }
           close();
-          toast("Signed in as " + REMOTE.member().name);
+          toast("Giriş yapıldı: " + REMOTE.member().name);
           reload();
         });
       }
@@ -66,7 +66,7 @@ const Account = (() => {
   Actions.signIn = open;
   Actions.signOut = async () => {
     await REMOTE.signOut();
-    toast("Signed out");
+    toast("Çıkış yapıldı");
     location.hash = "#/home";
     reload();
   };

@@ -30,7 +30,7 @@ const Router = (() => {
       Public.render(current, sameBase || keepScroll);
     } catch (err) {
       console.error(err);
-      $("#root").innerHTML = `<div class="wrap" style="padding:80px 0"><h1 class="h2">Something went wrong rendering this page.</h1><p class="muted">${esc(err.message)}</p><a class="btn" href="#/home">Back to home</a></div>`;
+      $("#root").innerHTML = `<div class="wrap" style="padding:80px 0"><h1 class="h2">Bu sayfa gösterilirken bir sorun oldu.</h1><p class="muted">${esc(err.message)}</p><a class="btn" href="#/home">Ana sayfaya dön</a></div>`;
     }
     if (!(sameBase || keepScroll)) window.scrollTo(0, 0);
     requestAnimationFrame(() => { lb.style.width = "100%"; setTimeout(() => { lb.style.opacity = "0"; lb.style.width = "0"; }, 220); });
@@ -56,9 +56,9 @@ document.addEventListener("keydown", (e) => {
 function emptyState(title, text, action = "") { return `<div class="empty"><div class="serif">${esc(title)}</div><div>${text}</div>${action ? `<div style="margin-top:16px">${action}</div>` : ""}</div>`; }
 function pager(total, page, per, act) {
   const pages = Math.max(1, Math.ceil(total / per)); if (pages <= 1) return "";
-  let h = `<div class="pager"><button data-act="${act}" data-p="${page - 1}" ${page <= 1 ? "disabled" : ""} aria-label="Previous page">${icon("chevLeft", "sm")}</button>`;
+  let h = `<div class="pager"><button data-act="${act}" data-p="${page - 1}" ${page <= 1 ? "disabled" : ""} aria-label="Önceki sayfa">${icon("chevLeft", "sm")}</button>`;
   for (let i = 1; i <= pages; i++) h += `<button data-act="${act}" data-p="${i}" class="${i === page ? "on" : ""}">${i}</button>`;
-  return h + `<button data-act="${act}" data-p="${page + 1}" ${page >= pages ? "disabled" : ""} aria-label="Next page">${icon("chevRight", "sm")}</button></div>`;
+  return h + `<button data-act="${act}" data-p="${page + 1}" ${page >= pages ? "disabled" : ""} aria-label="Sonraki sayfa">${icon("chevRight", "sm")}</button></div>`;
 }
 function sortBy(arr, key, dir) {
   const m = dir === "desc" ? -1 : 1;

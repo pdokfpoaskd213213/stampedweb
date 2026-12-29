@@ -3,6 +3,8 @@
    LYRICS · parsing, tokenising, anchoring
    ========================================================= */
 const Lyr = {
+  /* bölüm adları yalnızca ekranda Türkçe gösterilir; sözler değişmez */
+  label: (l) => String(l).replace(/^(Intro|Verse|Pre-Chorus|Chorus|Bridge|Outro)/i, (m) => ({ intro: "Giriş", verse: "Kıta", "pre-chorus": "Ön nakarat", chorus: "Nakarat", bridge: "Köprü", outro: "Kapanış" })[m.toLowerCase()]),
   parse(text) {
     const secs = []; let cur = null;
     String(text || "").replace(/\r/g, "").split("\n").forEach((raw) => {

@@ -32,13 +32,13 @@ const DB = (() => {
     try {
       if (!REMOTE) localStorage.setItem(KEY, JSON.stringify(S));
       else if (ready) localStorage.setItem(LOCAL_KEY, JSON.stringify({ saved: S.local.saved, recent: S.local.recent, name: S.local.name }));
-    } catch (e) { toast("Could not save to this browser's storage", "err"); }
+    } catch (e) { toast("Tarayıcı deposuna kaydedilemedi", "err"); }
   }, 120);
 
   /* veritabanındaki katkıcısı olmayan yorumlar için görünen ad kaydı */
   function visitorFor(name, joined) {
     const nm = String(name || "").trim();
-    if (!nm || nm === (S.settings.defaultName || "Anonymous listener")) return "c-anon";
+    if (!nm || nm === (S.settings.defaultName || "İsimsiz dinleyici")) return "c-anon";
     const id = "v-" + encodeURIComponent(nm.toLowerCase()).replace(/[^A-Za-z0-9]/g, "_");
     if (!S.contributors.some((c) => c.id === id)) S.contributors.push({ id, name: nm, role: "Visitor", bio: "", color: "", joined: joined || new Date().toISOString() });
     return id;
@@ -94,7 +94,7 @@ const DB = (() => {
     albumsOf: (artistId, all) => S.albums.filter((a) => a.artistId === artistId && (all || a.status === "published")).sort((a, b) => (b.releaseDate || "").localeCompare(a.releaseDate || "")),
     songsOf: (artistId, all) => S.songs.filter((s) => s.artistId === artistId && (all || s.status === "published")),
     tracksOf: (album, all) => (album.songIds || []).map(api.song).filter((s) => s && (all || s.status === "published")),
-    contributorName: (a) => { const c = api.contributor(a.contributorId); return c ? c.name : "Anonymous listener"; },
+    contributorName: (a) => { const c = api.contributor(a.contributorId); return c ? c.name : "İsimsiz dinleyici"; },
 
     isMine: (annId) => S.local.mine.includes(annId),
     /* approved annotations, plus this visitor's own pending ones */
@@ -133,7 +133,7 @@ const DB = (() => {
       return [...m.values()].sort((a, b) => (b.count * 10 + b.votes / 10 + b.replies * 3) - (a.count * 10 + a.votes / 10 + a.replies * 3));
     },
     ensureContributor(name) {
-      const nm = String(name || "").trim() || S.settings.defaultName || "Anonymous listener";
+      const nm = String(name || "").trim() || S.settings.defaultName || "İsimsiz dinleyici";
       let c = api.contributorByName(nm);
       if (!c) { c = { id: uid("c"), name: nm, role: "Visitor", bio: "", color: "", joined: new Date().toISOString() }; S.contributors.push(c); }
       return c;
