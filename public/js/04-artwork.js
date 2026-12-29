@@ -76,6 +76,7 @@ function avatar(name, color, cls = "") {
   const c = DB.contributorByName(name);
   const col = color || (c && c.color) || ["#7A000C", "#2B4C7E", "#2F6B4F", "#A86A12", "#7A3B69", "#3A5A40", "#45413A"][ART.hash(name || "?") % 7];
   const ini = String(name || "?").split(/\s+/).map((w) => w[0]).join("").slice(0, 2);
-  if (c && c.avatar) return `<span class="avatar ${cls}" style="background:${col};overflow:hidden"><img src="${esc(c.avatar)}" alt="" style="width:100%;height:100%;object-fit:cover"></span>`;
+  const img = (DB.s.photos && DB.s.photos[name]) || (c && c.avatar);
+  if (img) return `<span class="avatar ${cls}" style="background:${col};overflow:hidden"><img src="${esc(img)}" alt="" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover"></span>`;
   return `<span class="avatar ${cls}" style="background:${col}">${esc(ini)}</span>`;
 }

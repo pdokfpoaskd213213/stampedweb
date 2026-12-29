@@ -983,3 +983,9 @@ select.inp{appearance:none;-webkit-appearance:none;padding-right:32px;background
 .pf-reply p{margin:0 0 4px;max-width:65ch}
 .pf-reply:hover p{text-decoration:underline;text-underline-offset:4px}
 @media (max-width:560px){.pf-stats{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:16px}}
+.pf-about{margin:6px 0 0;max-width:60ch;color:var(--ink-2);font-size:14px;white-space:pre-line;overflow-wrap:anywhere}
+.pf-settings{display:flex;flex-direction:column;gap:var(--s7);max-width:460px}
+.pf-settings form{display:flex;flex-direction:column;gap:14px}
+.pf-settings .pf-err{margin:0;font-size:13px;color:var(--err)}
+.pf-settings .pf-err:empty{display:none}
+.pf-actions{display:flex;flex-wrap:wrap;gap:8px}

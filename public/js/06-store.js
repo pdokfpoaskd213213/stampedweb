@@ -55,6 +55,7 @@ const DB = (() => {
     if (c.settings) s.settings = c.settings;
     s.songs = d.songs.map(({ lyricsText, ...song }) => ({ ...song, lyrics: Lyr.parse(lyricsText) }));
     try { Object.assign(s.local, JSON.parse(localStorage.getItem(LOCAL_KEY)) || {}); } catch (e) {}
+    s.photos = Object.fromEntries(d.profiles.map((p) => [p.displayName, p.avatarUrl]));
     s.local.mine = d.mine;
     s.local.votes = Object.fromEntries(d.votes.map((v) => [v.annotationId, v.value]));
     S = s;

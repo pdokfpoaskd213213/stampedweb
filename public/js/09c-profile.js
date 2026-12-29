@@ -38,15 +38,118 @@ const Profile = (() => {
     saved: (d) => d.saved.length ? Public.trackTable(d.saved) : none("Kayıtlı şarkı yok", "Şarkı sayfasındaki Kaydet düğmesini kullan.")
   };
 
+  const MESSAGES = {
+    name_used: "Kullanıcı adını daha önce değiştirdin.",
+    name_invalid: "3-30 karakter olmalı. Harf, rakam, boşluk, nokta, alt çizgi ve tire kullanılabilir.",
+    name_same: "Bu zaten senin adın.",
+    name_taken: "Bu ad kullanılıyor.",
+    profiles_name: "Bu ad kullanılıyor."
+  };
+
+  /* i.imgur.com/kimlik.jpg ya da imgur.com/kimlik; albüm linkleri kabul edilmez */
+  function imgur(value) {
+    const v = value.trim();
+    if (!v) return "";
+    const m = v.match(/^(?:https?:\/\/)?(?:i\.|www\.|m\.)?imgur\.com\/([a-z0-9]{5,10})(?:\.(jpe?g|png|gif|webp))?(?:\?.*)?$/i);
+    return m ? `https://i.imgur.com/${m[1]}.${(m[2] || "jpg").toLowerCase()}` : null;
+  }
+
+  const loads = (src) => new Promise((ok) => {
+    const i = new Image();
+    i.referrerPolicy = "no-referrer";
+    i.onload = () => ok(true);
+    i.onerror = () => ok(false);
+    i.src = src;
+  });
+
+  function settings(me) {
+    const p = me.profile;
+    if (!p) return emptyState("Ayarlar şu an açılamıyor", "Bağlantını kontrol edip sayfayı yenile. Sürerse sql/06_profil.sql dosyasının çalıştırıldığından emin ol.", "");
+    return `<div class="pf-settings">
+      <form id="pfForm" novalidate>
+        <h2 class="h3">Profil</h2>
+        <div class="field"><label for="pfAvatar">Fotoğraf (Imgur linki)</label>
+          <input class="inp" id="pfAvatar" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://i.imgur.com/xxxxxxx.jpg" value="${esc(p.avatarUrl)}">
+          <span class="hint">Resme sağ tıklayıp adresini kopyala. Albüm linki çalışmaz.</span></div>
+        <div class="field"><label for="pfAbout">Hakkımda</label>
+          <textarea class="inp" id="pfAbout" rows="3" maxlength="300">${esc(p.about)}</textarea>
+          <span class="hint">En fazla 300 karakter.</span></div>
+        <p class="pf-err" role="alert"></p>
+        <div class="pf-actions"><button class="btn" type="submit">Kaydet</button>${p.avatarUrl ? `<button class="btn quiet" type="button" data-act="removePhoto">Fotoğrafı kaldır</button>` : ""}</div>
+      </form>
+      <form id="pfNameForm" novalidate>
+        <h2 class="h3">Kullanıcı adı</h2>
+        <div class="field"><label for="pfName">Yorumlarda görünen ad</label>
+          <input class="inp" id="pfName" maxlength="30" autocomplete="off" spellcheck="false" value="${esc(p.displayName)}"${p.nameChanged ? " disabled" : ""}>
+          <span class="hint">${p.nameChanged ? "Değiştirme hakkını kullandın." : "Yalnızca bir kez değiştirebilirsin. Giriş yaparken yazdığın ad aynı kalır."}</span></div>
+        <p class="pf-err" role="alert"></p>
+        ${p.nameChanged ? "" : `<div class="pf-actions"><button class="btn" type="submit">Adı değiştir</button></div>`}
+      </form></div>`;
+  }
+
+  async function refresh(message) {
+    toast(message);
+    try { await DB.init(); Router.refresh(); } catch (e) { location.reload(); }
+  }
+
+  async function save(form, avatarUrl, about, message) {
+    const err = form.querySelector(".pf-err"), buttons = form.querySelectorAll("button");
+    buttons.forEach((b) => (b.disabled = true));
+    err.textContent = "";
+    try {
+      if (avatarUrl && !(await loads(avatarUrl))) err.textContent = "Bu linkte resim açılamadı.";
+      else { await REMOTE.saveProfile(avatarUrl, about); return refresh(message); }
+    } catch (e) { err.textContent = "Kaydedilemedi. Tekrar dene."; }
+    buttons.forEach((b) => (b.disabled = false));
+  }
+
+  async function rename(form) {
+    const err = form.querySelector(".pf-err"), btn = form.querySelector("[type=submit]");
+    const name = $("#pfName", form).value.trim().replace(/\s+/g, " ");
+    err.textContent = !/^[\p{L}\p{N}][\p{L}\p{N} ._-]{1,28}[\p{L}\p{N}]$/u.test(name) ? MESSAGES.name_invalid
+      : name === REMOTE.member().name ? MESSAGES.name_same : "";
+    if (err.textContent) return;
+    const ok = await confirmDialog({ title: "Kullanıcı adın değişsin mi?", text: `Yeni adın <b>${esc(name)}</b> olacak. Bunu bir daha değiştiremezsin.`, confirm: "Değiştir" });
+    if (!ok) return;
+    btn.disabled = true;
+    try {
+      await REMOTE.changeUsername(name);
+      refresh("Kullanıcı adın değişti");
+    } catch (e) {
+      const code = Object.keys(MESSAGES).find((k) => e.message.includes(k));
+      err.textContent = MESSAGES[code] || "Kaydedilemedi. Tekrar dene.";
+      btn.disabled = false;
+    }
+  }
+
+  document.addEventListener("submit", (e) => {
+    if (e.target.id === "pfNameForm") { e.preventDefault(); rename(e.target); }
+    if (e.target.id !== "pfForm") return;
+    e.preventDefault();
+    const url = imgur($("#pfAvatar", e.target).value);
+    if (url === null) { e.target.querySelector(".pf-err").textContent = "Geçerli bir Imgur resim linki yapıştır."; return; }
+    save(e.target, url, $("#pfAbout", e.target).value, "Profil kaydedildi");
+  });
+  Actions.removePhoto = (btn) => {
+    const p = REMOTE.member().profile;
+    save(btn.closest("form"), "", p.about, "Fotoğraf kaldırıldı");
+  };
+
   function render(r) {
     const me = REMOTE && REMOTE.member();
     if (!me) return `<div class="wrap profile-page">${emptyState("Giriş yapmadın", "Profilini görmek için giriş yap.", REMOTE ? `<button class="btn sm" data-act="signIn">Giriş Yap</button>` : "")}</div>`;
-    const d = data(me), tab = VIEWS[r.path[1]] ? r.path[1] : "";
-    const tabs = [["", "Genel bakış"], ["meanings", "Anlamlarım", d.anns.length], ["replies", "Yanıtlarım", d.replies.length], ["votes", "Oylarım", d.votes.length], ["saved", "Kaydedilenler", d.saved.length]];
+    const d = data(me), tab = r.path[1] === "settings" || VIEWS[r.path[1]] ? r.path[1] || "" : "";
+    const about = me.profile && me.profile.about;
+    const tabs = [["", "Genel bakış"], ["meanings", "Anlamlarım", d.anns.length], ["replies", "Yanıtlarım", d.replies.length], ["votes", "Oylarım", d.votes.length], ["saved", "Kaydedilenler", d.saved.length], ["settings", "Ayarlar"]];
+    /* telefonda seçili sekme ekranın dışında kalmasın */
+    requestAnimationFrame(() => {
+      const nav = $(".profile-page .tabs"), on = nav && $(".on", nav);
+      if (on) nav.scrollLeft += on.getBoundingClientRect().right - nav.getBoundingClientRect().right;
+    });
     return `<div class="wrap profile-page">
-      <header class="profile-me">${avatar(me.name, "", "lg")}<div><h1 class="h3">${esc(me.name)}</h1><div class="meta">@<span lang="en">${esc(me.email.split("@")[0])}</span> · Yönetici</div></div><button class="btn quiet sm" data-act="signOut">Çıkış yap</button></header>
+      <header class="profile-me">${avatar(me.name, "", "lg")}<div><h1 class="h3">${esc(me.name)}</h1><div class="meta">@<span lang="en">${esc(me.email.split("@")[0])}</span> · Yönetici</div>${about ? `<p class="pf-about">${esc(about)}</p>` : ""}</div><button class="btn quiet sm" data-act="signOut">Çıkış yap</button></header>
       <nav class="tabs" aria-label="Profil bölümleri">${tabs.map(([k, l, c]) => `<a href="#/profile${k ? "/" + k : ""}" class="${tab === k ? "on" : ""}"${tab === k ? ' aria-current="page"' : ""}>${l}${c != null ? `<span class="c">${c}</span>` : ""}</a>`).join("")}</nav>
-      <div class="pf-body">${VIEWS[tab](d)}</div></div>`;
+      <div class="pf-body">${tab === "settings" ? settings(me) : VIEWS[tab](d)}</div></div>`;
   }
   return { render };
 })();

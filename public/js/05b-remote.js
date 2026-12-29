@@ -9,7 +9,7 @@ const REMOTE = (() => {
   if (!URL_ || !KEY) return null;
 
   const SKEY = "stamped.session.v1";
-  let session = null, pending = null;
+  let session = null, pending = null, profile = null;
   const read = () => { try { session = JSON.parse(localStorage.getItem(SKEY)); } catch (e) {} };
   read();
   window.addEventListener("storage", (e) => { if (e.key === SKEY) read(); }); /* başka sekmede giriş/çıkış */
@@ -26,7 +26,7 @@ const REMOTE = (() => {
 
   function keep(d) {
     const u = d.user || {};
-    session = { access: d.access_token, refresh: d.refresh_token, expires: Date.now() + (d.expires_in || 3600) * 1000, email: u.email || "", name: (u.user_metadata && u.user_metadata.display_name) || "Admin" };
+    session = { access: d.access_token, refresh: d.refresh_token, expires: Date.now() + (d.expires_in || 3600) * 1000, email: u.email || "", name: (profile && profile.displayName) || (u.user_metadata && u.user_metadata.display_name) || "Admin" };
     try { localStorage.setItem(SKEY, JSON.stringify(session)); } catch (e) {}
     return session.access;
   }
@@ -65,7 +65,13 @@ const REMOTE = (() => {
 
   return {
     /* anonim oturumun e-postası yoktur; hesap sayılmaz */
-    member: () => (session && session.email ? { name: session.name || "Admin", email: session.email } : null),
+    member: () => (session && session.email ? { name: session.name || "Admin", email: session.email, profile } : null),
+    async saveProfile(avatarUrl, about) {
+      await call("/rest/v1/rpc/save_profile", { method: "POST", body: { p_avatar: avatarUrl, p_about: about }, token: await token(false) });
+    },
+    async changeUsername(name) {
+      await call("/rest/v1/rpc/change_username", { method: "POST", body: { p_name: name }, token: await token(false) });
+    },
     async signIn(email, password) {
       const tk = keep(await call("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } }));
       if (!(await isAdmin(tk))) { await this.signOut(); const e = new Error("not admin"); e.code = "not_admin"; throw e; }
@@ -73,6 +79,7 @@ const REMOTE = (() => {
     async signOut() {
       const tk = session && session.access;
       session = null;
+      profile = null;
       try { localStorage.removeItem(SKEY); } catch (e) {}
       if (tk) await call("/auth/v1/logout?scope=local", { method: "POST", token: tk }).catch(() => {});
     },
@@ -82,6 +89,14 @@ const REMOTE = (() => {
         tk = await token(false);
         if (tk && this.member() && !(await isAdmin(tk))) { await this.signOut(); tk = null; }
       } catch (e) { /* okuma oturumsuz da çalışır */ }
+      /* 06_profil.sql çalıştırılmadıysa site yine açılır */
+      const rpc = (fn, t) => call("/rest/v1/rpc/" + fn, { method: "POST", body: {}, token: t }).then((rows) => rows.map(camel)).catch(() => []);
+      const [profiles, [own]] = await Promise.all([rpc("public_profiles", tk), tk && this.member() ? rpc("my_profile", tk) : [null]]);
+      profile = own || null;
+      if (profile && session) {
+        session.name = profile.displayName;
+        try { localStorage.setItem(SKEY, JSON.stringify(session)); } catch (e) {}
+      }
       const [genres, contributors, artists, albums, songs, annotations, replies, collections, content, votes, mine] = await Promise.all([
         all("genres", "*", "name", tk),
         all("contributors", "*", "id", tk),
@@ -95,7 +110,7 @@ const REMOTE = (() => {
         tk ? all("votes", "annotation_id,value", "annotation_id", tk) : [],
         tk ? call("/rest/v1/rpc/my_annotation_ids", { method: "POST", body: {}, token: tk }) : []
       ]);
-      return { genres, contributors, artists, albums, songs, annotations, replies, collections, content: Object.fromEntries(content.map((c) => [c.key, c.value])), votes, mine };
+      return { profiles, genres, contributors, artists, albums, songs, annotations, replies, collections, content: Object.fromEntries(content.map((c) => [c.key, c.value])), votes, mine };
     },
     async insert(table, row) {
       const tk = await token(false);
