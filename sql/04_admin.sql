@@ -1,11 +1,13 @@
 -- stamped · tek admin hesabı
--- ÖNCE: Supabase > Authentication > Users > Add user ile admin kullanıcısını oluşturun ("Auto Confirm User" işaretli).
--- SONRA: aşağıdaki e-postayı o kullanıcınınkiyle değiştirip SQL Editor'da çalıştırın.
+-- ÖNCE: Supabase > Authentication > Users > Add user:
+--   Email: admin@stamped.local   (sitede kullanıcı adı "admin" olur)
+--   Password: belirlediğiniz şifre, "Auto Confirm User" işaretli
+-- SONRA: bu dosyayı SQL Editor'da çalıştırın.
 
 begin;
 
 do $$
-declare admin_email text := 'BURAYA-ADMIN-EPOSTASI';
+declare admin_email text := 'admin@stamped.local';
 begin
   insert into public.admins (user_id)
     select id from auth.users where lower(email) = lower(admin_email)

@@ -15,8 +15,11 @@ const Account = (() => {
     try { await DB.init(); Router.refresh(); } catch (e) { location.reload(); }
   }
 
+  /* Supabase girişi e-posta ister; kullanıcı adının arkasına bu eklenir. Bu adrese posta gitmez. */
+  const LOGIN_DOMAIN = "@stamped.local";
+
   const MESSAGES = {
-    invalid_credentials: "Email or password is incorrect.",
+    invalid_credentials: "Username or password is incorrect.",
     not_admin: "This account doesn’t have admin access.",
     over_request_rate_limit: "Too many attempts. Wait a minute and try again."
   };
@@ -25,7 +28,7 @@ const Account = (() => {
     openModal({
       title: "Admin sign in",
       body: `<form class="auth-form" novalidate>
-        <div class="field"><label for="auMail">Email</label><input class="inp" id="auMail" type="email" autocomplete="email"></div>
+        <div class="field"><label for="auUser">Username</label><input class="inp" id="auUser" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
         <div class="field"><label for="auPass">Password</label><input class="inp" id="auPass" type="password" autocomplete="current-password"></div>
         <p class="auth-err" role="alert"></p>
         <button class="btn accent" type="submit">Sign in</button>
@@ -34,12 +37,12 @@ const Account = (() => {
         const form = p.querySelector("form"), err = p.querySelector(".auth-err"), send = form.querySelector("[type=submit]");
         form.addEventListener("submit", async (e) => {
           e.preventDefault();
-          const mail = $("#auMail", p).value.trim(), pass = $("#auPass", p).value;
-          err.textContent = !/^\S+@\S+\.\S+$/.test(mail) ? "Please enter your email." : !pass ? "Please enter your password." : "";
+          const user = $("#auUser", p).value.trim().toLowerCase(), pass = $("#auPass", p).value;
+          err.textContent = !/^[a-z0-9._-]+$/.test(user) ? "Please enter your username." : !pass ? "Please enter your password." : "";
           if (err.textContent) return;
           send.disabled = true;
           try {
-            await REMOTE.signIn(mail, pass);
+            await REMOTE.signIn(user + LOGIN_DOMAIN, pass);
           } catch (ex) {
             err.textContent = MESSAGES[ex.code] || "Something went wrong. Please try again.";
             send.disabled = false;
@@ -65,7 +68,7 @@ const Account = (() => {
     if (!me) return open();
     openModal({
       title: esc(me.name),
-      body: `<p style="margin:0;color:var(--ink-2);font-size:15px">Signed in as ${esc(me.email)}</p>`,
+      body: `<p style="margin:0;color:var(--ink-2);font-size:15px">Signed in as ${esc(me.email.split("@")[0])}</p>`,
       footer: `<button class="btn quiet" data-close>Close</button><button class="btn" data-out>Sign out</button>`,
       onMount: (p, close) => p.querySelector("[data-out]").addEventListener("click", async () => { close(); await REMOTE.signOut(); toast("Signed out"); reload(); })
     });
