@@ -55,7 +55,8 @@ const Admin = (() => {
   function comment({ table, x }, filter) {
     const isAnn = table === "annotations", song = DB.song(x.songId);
     const btn = (to, label, cls = "quiet") => `<button class="btn ${cls} sm" data-act="admStatus" data-table="${table}" data-id="${esc(x.id)}" data-to="${to}">${label}</button>`;
-    const actions = filter === "" ? btn("ok", "Onayla", "") + btn("rejected", "Reddet") : filter === "live" ? btn("hidden", "Gizle") + btn("delete", "Sil") : btn("ok", "Yayınla") + btn("delete", "Sil");
+    const del = REMOTE.member().role === "admin" ? btn("delete", "Sil") : "";
+    const actions = filter === "" ? btn("ok", "Onayla", "") + btn("rejected", "Reddet") : filter === "live" ? btn("hidden", "Gizle") + del : btn("ok", "Yayınla") + del;
     return `<li class="adm-comment">
       <div class="meta">${x.status === "flagged" ? `<span class="tag">İşaretli</span> ` : ""}${isAnn ? "Anlam" : "Yanıt"} · <b>${esc(isAnn ? DB.contributorName(x) : x.author)}</b> · ${song ? `<a class="link" href="#/song/${esc(song.id)}">${esc(song.title)}</a> · ` : ""}${relTime(x.createdAt)}</div>
       ${isAnn ? `<blockquote>${esc(x.selectedLyric)}</blockquote><div class="body">${sanitize(x.content)}</div>${(x.refs || []).length ? `<div class="meta">${x.refs.map(esc).join("<br>")}</div>` : ""}` : `<p>${esc(x.body)}</p>`}
@@ -64,9 +65,10 @@ const Admin = (() => {
 
   function queue(filter) {
     const list = comments(FILTERS[filter][1]), trust = DB.s.settings.trustAfter ?? 5;
-    return `<form id="admTrust" class="adm-trust"><label for="admTrustN">Kaç onaylı yorumdan sonra onaysız yayınlansın?</label>
+    const settings = `<form id="admTrust" class="adm-trust"><label for="admTrustN">Kaç onaylı yorumdan sonra onaysız yayınlansın?</label>
         <input class="inp sm" id="admTrustN" type="number" min="0" max="9999" step="1" value="${esc(trust)}"><button class="btn quiet sm" type="submit">Kaydet</button>
-        <span class="meta">0 yazarsan her yorum onayından geçer.</span></form>
+        <span class="meta">0 yazarsan her yorum onayından geçer.</span></form>`;
+    return `${REMOTE.member().role === "admin" ? settings : ""}
       <div class="adm-filters">${Object.entries(FILTERS).map(([k, [label, st]]) => `<a class="chip ${k === filter ? "on" : ""}" href="#/admin/queue${k ? "/" + k : ""}">${label}<span class="c">${comments(st).length}</span></a>`).join("")}</div>
       ${list.length ? `<ul class="adm-list">${list.map((i) => comment(i, filter)).join("")}</ul>` : emptyState("Burası boş", filter ? "Bu süzgeçte yorum yok." : "Onay bekleyen yorum yok.")}`;
   }
@@ -85,7 +87,8 @@ const Admin = (() => {
           DB.deleteAnnotation(id);
           await REMOTE.upsert("site_content", { key: "homepage", value: DB.s.homepage });
         }
-      } else await REMOTE.patch(table, id, { status: to === "ok" ? (table === "annotations" ? "approved" : "visible") : to });
+      } else if (REMOTE.member().role === "admin") await REMOTE.patch(table, id, { status: to === "ok" ? (table === "annotations" ? "approved" : "visible") : to });
+      else await REMOTE.rpc("set_comment_status", { p_kind: table, p_id: id, p_to: to });
       await reload({ ok: "Yayınlandı", rejected: "Reddedildi", hidden: "Gizlendi", delete: "Silindi" }[to]);
     } catch (ex) {
       console.error(ex);
@@ -105,6 +108,92 @@ const Admin = (() => {
     } catch (ex) { toast("Kaydedilemedi. Tekrar dene.", "err"); }
   });
 
+  /* ---- hesaplar ve karakterler (yalnızca yönetici) ---- */
+  const ROLES = [["user", "Üye"], ["moderator", "Moderatör"], ["admin", "Yönetici"]];
+  let people = null, loading = false; /* { accounts, characters, access } */
+
+  async function loadPeople() {
+    loading = true;
+    try {
+      const [accounts, characters, access] = await Promise.all([
+        REMOTE.rpc("list_accounts"), REMOTE.list("characters?select=*&order=name"), REMOTE.list("character_access?select=*")
+      ]);
+      people = { accounts: accounts.map((a) => ({ id: a.user_id, username: a.username, name: a.display_name, role: a.role })), characters, access };
+    } catch (e) {
+      console.error(e);
+      people = { error: true };
+    }
+    loading = false;
+    Router.refresh();
+  }
+
+  const accountText = (a) => `<div><b>${esc(a.username)}</b>${a.name ? `<span class="meta">${esc(a.name)}</span>` : ""}</div>`;
+  const searchable = (a) => esc((a.username + " " + a.name).toLocaleLowerCase("tr"));
+  const search = (label) => `<input class="inp" id="admSearch" type="search" aria-label="${label}" placeholder="Search">`;
+
+  function accounts() {
+    const me = REMOTE.member().email.split("@")[0];
+    return `<p class="meta adm-note">Yeni hesap: Supabase &gt; Authentication &gt; Add user, e-posta olarak <span lang="en">username@stamped.local</span>. Sonra buradan yetki ver.</p>
+      <div class="adm-bar">${search("Hesap ara")}</div>
+      <ul class="adm-list">${people.accounts.map((a) => `<li class="adm-row" data-q="${searchable(a)}">${accountText(a)}
+        ${a.username === me ? `<span class="tag">Sen</span>` : `<select class="inp sm adm-role" data-user="${esc(a.id)}" aria-label="${esc(a.username)} yetkisi">${ROLES.map(([k, l]) => `<option value="${k}"${a.role === k ? " selected" : ""}>${l}</option>`).join("")}</select>`}</li>`).join("")}</ul>`;
+  }
+
+  function characters() {
+    return `<form id="admNewChar" class="adm-bar"><input class="inp" id="admCharName" maxlength="60" aria-label="Karakter adı"><button class="btn" type="submit">Karakter ekle</button></form>
+      ${people.characters.length ? `<ul class="adm-list">${people.characters.map((c) => `<li class="adm-row"><div><b>${esc(c.name)}</b><span class="meta">${people.access.filter((x) => x.characterId === c.id).length} hesap yetkili</span></div>
+        <a class="btn quiet sm" href="#/admin/characters/${esc(c.id)}">Aç</a></li>`).join("")}</ul>` : emptyState("Henüz karakter yok", "Adını yazıp ekle.")}`;
+  }
+
+  function character(c) {
+    const grant = (a) => people.access.find((x) => x.characterId === c.id && x.userId === a.id);
+    const btn = (a, level, label) => `<button class="btn quiet sm" data-act="admAccess" data-char="${esc(c.id)}" data-user="${esc(a.id)}" data-level="${level}">${label}</button>`;
+    const has = people.accounts.filter(grant), rest = people.accounts.filter((a) => !grant(a));
+    return `<p class="adm-note"><a class="link" href="#/admin/characters">Tüm karakterler</a></p>
+      <form id="admChar" class="adm-form" data-id="${esc(c.id)}">
+        <div class="field"><label for="admCharEdit">Karakter adı</label><input class="inp" id="admCharEdit" maxlength="60" value="${esc(c.name)}"></div>
+        <div class="field"><label for="admCharNote">Not</label><textarea class="inp" id="admCharNote" rows="3" maxlength="1000">${esc(c.note)}</textarea></div>
+        <div class="adm-actions"><button class="btn sm" type="submit">Kaydet</button><button class="btn quiet sm" type="button" data-act="admCharDelete" data-id="${esc(c.id)}">Karakteri sil</button></div></form>
+      <h2 class="h3 adm-sub">Yetkili hesaplar</h2>
+      ${has.length ? `<ul class="adm-list">${has.map((a) => `<li class="adm-row">${accountText(a)}<span class="tag">${grant(a).canEdit ? "Görür ve düzenler" : "Yalnızca görür"}</span>${btn(a, grant(a).canEdit ? "view" : "edit", grant(a).canEdit ? "Düzenlemeyi kapat" : "Düzenlemeye izin ver")}${btn(a, "none", "Kaldır")}</li>`).join("")}</ul>` : `<p class="meta">Henüz kimse yok.</p>`}
+      <h2 class="h3 adm-sub">Hesap ekle</h2><div class="adm-bar">${search("Hesap ara")}</div>
+      <ul class="adm-list">${rest.map((a) => `<li class="adm-row" data-q="${searchable(a)}">${accountText(a)}${btn(a, "view", "Görme")}${btn(a, "edit", "Görme ve düzenleme")}</li>`).join("")}</ul>`;
+  }
+
+  function peopleView(path) {
+    if (!people) { if (!loading) loadPeople(); return `<p class="meta adm-note">Yükleniyor…</p>`; }
+    if (people.error) { people = null; return emptyState("Açılamadı", "sql/09_yetki.sql dosyasının çalıştırıldığından emin ol, sonra sayfayı yenile."); }
+    if (path[1] === "accounts") return accounts();
+    const c = people.characters.find((x) => x.id === path[2]);
+    return c ? character(c) : characters();
+  }
+
+  /* yetki işlemleri: hata olursa söyle, sonra listeyi yeniden çek */
+  async function change(work, message) {
+    try { await work(); toast(message); } catch (e) { console.error(e); toast("İşlem yapılamadı. Tekrar dene.", "err"); }
+    await loadPeople();
+  }
+
+  document.addEventListener("change", (e) => {
+    if (e.target.matches(".adm-role")) change(() => REMOTE.rpc("set_role", { p_user: e.target.dataset.user, p_role: e.target.value }), "Yetki güncellendi");
+  });
+  document.addEventListener("submit", (e) => {
+    const id = e.target.id;
+    if (id !== "admNewChar" && id !== "admChar") return;
+    e.preventDefault();
+    const name = $(id === "admChar" ? "#admCharEdit" : "#admCharName").value.trim();
+    if (!name) return toast("Karakter adını yaz.", "err");
+    change(() => id === "admChar"
+      ? REMOTE.patch("characters", e.target.dataset.id, { name, note: $("#admCharNote").value.trim() })
+      : REMOTE.upsert("characters", { id: uid("ch"), name }), "Kaydedildi");
+  });
+  Actions.admAccess = (b) => change(() => REMOTE.rpc("set_character_access", { p_character: b.dataset.char, p_user: b.dataset.user, p_level: b.dataset.level }), "Yetki güncellendi");
+  Actions.admCharDelete = async (b) => {
+    if (!(await confirmDialog({ title: "Karakter silinsin mi?", text: "Bu işlem geri alınamaz.", confirm: "Sil", danger: true }))) return;
+    await change(() => REMOTE.remove("characters", b.dataset.id), "Silindi");
+    location.hash = "#/admin/characters";
+  };
+
   /* ---- ekran ---- */
   const row = (kind, x) => {
     const K = KINDS[kind], title = K.title(x), sub = K.sub(x);
@@ -123,8 +212,10 @@ const Admin = (() => {
   }
 
   function render(r) {
-    const kind = KINDS[r.path[1]] || r.path[1] === "queue" ? r.path[1] : "", K = KINDS[kind];
-    const tabs = [["", "Genel bakış"], ["queue", "Onay", waiting()], ...Object.entries(KINDS).map(([k, v]) => [k, v.label])];
+    const isMod = REMOTE.member().role === "moderator"; /* moderatör yalnızca onay kuyruğunu görür */
+    const section = isMod ? "queue" : r.path[1];
+    const kind = KINDS[section] || ["queue", "accounts", "characters"].includes(section) ? section : "", K = KINDS[kind];
+    const tabs = isMod ? [["queue", "Onay", waiting()]] : [["", "Genel bakış"], ["queue", "Onay", waiting()], ...Object.entries(KINDS).map(([k, v]) => [k, v.label]), ["accounts", "Hesaplar"], ["characters", "Karakterler"]];
     requestAnimationFrame(() => {
       const nav = $(".admin-page .tabs"), on = nav && $(".on", nav);
       if (on) nav.scrollLeft += on.getBoundingClientRect().right - nav.getBoundingClientRect().right;
@@ -132,7 +223,7 @@ const Admin = (() => {
     return `<div class="wrap admin-page"><h1 class="h3">Yönetim</h1>
       <nav class="tabs" aria-label="Yönetim bölümleri">${tabs.map(([k, l, c]) => `<a href="#/admin${k ? "/" + k : ""}" class="${kind === k ? "on" : ""}">${l}${c ? `<span class="c">${c}</span>` : ""}</a>`).join("")}</nav>
       ${K ? `<div class="adm-bar"><input class="inp" id="admSearch" type="search" aria-label="${K.label} içinde ara" placeholder="Search"><button class="btn" data-act="admEdit" data-kind="${kind}">Yeni ${K.one} ekle</button></div>
-        ${DB.s[kind].length ? `<ul class="adm-list">${byName(DB.s[kind], kind === "artists" || kind === "genres" ? "name" : "title").map((x) => row(kind, x)).join("")}</ul>` : emptyState("Henüz kayıt yok", "İlk kaydı yukarıdaki düğmeyle ekle.")}` : kind === "queue" ? queue(FILTERS[r.path[2]] ? r.path[2] : "") : overview()}</div>`;
+        ${DB.s[kind].length ? `<ul class="adm-list">${byName(DB.s[kind], kind === "artists" || kind === "genres" ? "name" : "title").map((x) => row(kind, x)).join("")}</ul>` : emptyState("Henüz kayıt yok", "İlk kaydı yukarıdaki düğmeyle ekle.")}` : kind === "queue" ? queue(FILTERS[r.path[2]] ? r.path[2] : "") : kind ? peopleView(r.path) : overview()}</div>`;
   }
 
   document.addEventListener("input", (e) => {

@@ -20,7 +20,7 @@ const Account = (() => {
 
   const MESSAGES = {
     invalid_credentials: "Kullanıcı adı ya da şifre yanlış.",
-    not_admin: "Bu hesabın yönetici yetkisi yok.",
+    not_admin: "Bu hesabın panele giriş yetkisi yok.",
     over_request_rate_limit: "Çok fazla deneme. Bir dakika sonra tekrar dene."
   };
 

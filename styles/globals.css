@@ -1023,3 +1023,7 @@ select.inp{appearance:none;-webkit-appearance:none;padding-right:32px;background
 .adm-comment blockquote{margin:8px 0;padding-left:10px;border-left:3px solid var(--rule);white-space:pre-line;color:var(--ink-2)}
 .adm-comment .body,.adm-comment>p{max-width:65ch;margin:8px 0}
 .adm-actions{display:flex;gap:8px;margin-top:10px}
+.adm-note{margin:var(--s5) 0 0}
+.adm-sub{margin:var(--s6) 0 0}
+.admin-page form.adm-form{margin-top:var(--s4);max-width:460px}
+.adm-row .adm-role{width:auto}

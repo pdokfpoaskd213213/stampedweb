@@ -1,0 +1,29 @@
+UCP (GTA World) GİRİŞİ GELİNCE DÜZENLENECEKLER
+
+GİRİŞ
+- public/js/09b-account.js: kullanıcı adı/şifre penceresi ve "@stamped.local" yerine UCP girişi.
+- 09b-account.js ve 05b-remote.js: şu an yetkisi olmayan hesap (role "user") girişte atılıyor. Kaldırılacak.
+- "Yorum yazma henüz kapalı" yazısı (09b-account.js, gate) güncellenecek.
+- Üst menüdeki profil simgesi ve profil sayfası normal üyeyle denenecek.
+
+VERİTABANI
+- is_member() şu an yalnızca yönetici ve moderatöre izin veriyor. Normal (anonim olmayan) üyeler de yazabilmeli.
+- Görünen ad şu an kullanıcının değiştirebildiği user_metadata'dan geliyor. UCP'den sunucu tarafında alınmalı,
+  "Admin" gibi adlar ve başkasının adı kullanılamamalı.
+- Aynı adlı iki hesap olursa profiles tablosundaki tekil ad kuralı çakışır. Buna bir çözüm gerekiyor.
+- Profildeki "Yanıtlarım" yorumları görünen ada göre eşleştiriyor. Hesap kimliğine göre yapılmalı.
+
+YORUMLAR
+- public/js/11-song.js: veritabanı modunda yeni yorum/yanıt ekranda hemen "yayında" sayılıyor.
+  Normal üyede "onay bekliyor" gösterilmeli (sunucu kararı esas alınmalı).
+- Onaysız yayın sınırı (Yönetim > Onay) normal üyelerle işlemeye başlayacak. Test edilecek.
+- İşaretli kelimelerde "http://" ve "www." var: kaynak linki ekleyen her yorum onaya düşer. İstenirse çıkarılacak.
+
+PROFİL
+- public/js/09c-profile.js: "Profili sil" yazısı yetkili hesaba göre. Normal üyede hesap tamamen silinir,
+  yazı buna göre değişmeli. Gerçek Supabase'de test edilecek.
+- Başlıktaki rol etiketine normal üye eklenecek.
+
+KARAKTERLER
+- Karakterler şu an panelden elle ekleniyor. UCP'den çekilecek.
+- Karakter yetkisi (görme/düzenleme) kaydediliyor ama yetkili üyenin karakteri göreceği bir ekran henüz yok.

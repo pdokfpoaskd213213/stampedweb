@@ -9,7 +9,7 @@ const REMOTE = (() => {
   if (!URL_ || !KEY) return null;
 
   const SKEY = "stamped.session.v1";
-  let session = null, pending = null, profile = null;
+  let session = null, pending = null, profile = null, role = "user";
   const read = () => { try { session = JSON.parse(localStorage.getItem(SKEY)); } catch (e) {} };
   read();
   window.addEventListener("storage", (e) => { if (e.key === SKEY) read(); }); /* başka sekmede giriş/çıkış */
@@ -26,7 +26,7 @@ const REMOTE = (() => {
 
   function keep(d) {
     const u = d.user || {};
-    session = { access: d.access_token, refresh: d.refresh_token, expires: Date.now() + (d.expires_in || 3600) * 1000, email: u.email || "", name: (profile && profile.displayName) || (u.user_metadata && u.user_metadata.display_name) || "Admin" };
+    session = { access: d.access_token, refresh: d.refresh_token, expires: Date.now() + (d.expires_in || 3600) * 1000, email: u.email || "", name: (profile && profile.displayName) || (u.user_metadata && u.user_metadata.display_name) || (u.email === "admin@stamped.local" ? "Admin" : (u.email || "").split("@")[0]) };
     try { localStorage.setItem(SKEY, JSON.stringify(session)); } catch (e) {}
     return session.access;
   }
@@ -49,8 +49,13 @@ const REMOTE = (() => {
     return pending.then((t) => (t || !create ? t : token(true)));
   }
 
-  /* şimdilik tek hesap admin; başka bir hesapla oturum açılmaz */
-  const isAdmin = async (tk) => (await call("/rest/v1/admins?select=user_id", { token: tk })).length > 0;
+  /* şimdilik yalnızca yetkili hesaplar (yönetici, moderatör) oturum açar */
+  const roleOf = async (tk) => {
+    /* kendi satırı: yönetici başka satırları görmez */
+    if ((await call("/rest/v1/admins?select=user_id", { token: tk })).length) return "admin";
+    const mod = await call("/rest/v1/rpc/is_mod", { method: "POST", body: {}, token: tk }).catch(() => false);
+    return mod === true ? "moderator" : "user";
+  };
 
   const camel = (row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k.replace(/_(\w)/g, (_, c) => c.toUpperCase()), v]));
 
@@ -67,7 +72,13 @@ const REMOTE = (() => {
 
   return {
     /* anonim oturumun e-postası yoktur; hesap sayılmaz */
-    member: () => (session && session.email ? { name: session.name || "Admin", email: session.email, profile } : null),
+    member: () => (session && session.email ? { name: session.name || "Admin", email: session.email, profile, role } : null),
+    async rpc(fn, body = {}) {
+      return call("/rest/v1/rpc/" + fn, { method: "POST", body, token: await token(false) });
+    },
+    async list(path) {
+      return (await call("/rest/v1/" + path, { token: await token(false) })).map(camel);
+    },
     async saveProfile(avatarUrl, about) {
       await call("/rest/v1/rpc/save_profile", { method: "POST", body: { p_avatar: avatarUrl, p_about: about }, token: await token(false) });
     },
@@ -81,12 +92,14 @@ const REMOTE = (() => {
     },
     async signIn(email, password) {
       const tk = keep(await call("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } }));
-      if (!(await isAdmin(tk))) { await this.signOut(); const e = new Error("not admin"); e.code = "not_admin"; throw e; }
+      role = await roleOf(tk);
+      if (role === "user") { await this.signOut(); const e = new Error("not admin"); e.code = "not_admin"; throw e; }
     },
     async signOut() {
       const tk = session && session.access;
       session = null;
       profile = null;
+      role = "user";
       try { localStorage.removeItem(SKEY); } catch (e) {}
       if (tk) await call("/auth/v1/logout?scope=local", { method: "POST", token: tk }).catch(() => {});
     },
@@ -94,7 +107,10 @@ const REMOTE = (() => {
       let tk = null;
       try {
         tk = await token(false);
-        if (tk && this.member() && !(await isAdmin(tk))) { await this.signOut(); tk = null; }
+        if (tk && this.member()) {
+          role = await roleOf(tk);
+          if (role === "user") { await this.signOut(); tk = null; }
+        }
       } catch (e) { /* okuma oturumsuz da çalışır */ }
       /* 06_profil.sql çalıştırılmadıysa site yine açılır */
       const rpc = (fn, t) => call("/rest/v1/rpc/" + fn, { method: "POST", body: {}, token: t }).then((rows) => rows.map(camel)).catch(() => []);
