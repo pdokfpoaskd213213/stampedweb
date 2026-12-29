@@ -9,7 +9,7 @@ const uid = (p) => p + "-" + Math.random().toString(36).slice(2, 8) + Date.now()
 const slugify = (s) => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 const norm = (w) => String(w).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]/gu, "");
-const stripHtml = (h) => { const d = document.createElement("div"); d.innerHTML = h || ""; return (d.textContent || "").replace(/\s+/g, " ").trim(); };
+const stripHtml = (h) => { const d = new DOMParser().parseFromString(h || "", "text/html").body; return (d.textContent || "").replace(/\s+/g, " ").trim(); };
 const pad2 = (n) => String(n).padStart(2, "0");
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 function fmtDate(iso) { if (!iso) return "—"; const d = new Date(iso); if (isNaN(d)) return "—"; return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`; }

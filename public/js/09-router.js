@@ -20,6 +20,7 @@ const Router = (() => {
     if (replace) { history.replaceState(null, "", h); current = parse(); render(true); } else location.hash = h;
   }
   function render(keepScroll) {
+    if (!DB.ready) return;
     current = parse();
     const base = current.path.slice(0, 2).join("/");
     const sameBase = base === lastBase;

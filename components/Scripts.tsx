@@ -8,6 +8,7 @@ const FILES = [
   "/js/03-icons.js",
   "/js/04-artwork.js",
   "/js/05-lyrics.js",
+  "/js/05b-remote.js",
   "/js/06-store.js",
   "/js/07-search.js",
   "/js/08-ui.js",
@@ -20,6 +21,11 @@ const FILES = [
 export default function Scripts() {
   useEffect(() => {
     if (document.querySelector("script[data-app]")) return;
+    // Supabase bilgileri (publishable key tarayıcıda görünmek üzere tasarlanmıştır)
+    (window as unknown as { STAMPED_ENV: object }).STAMPED_ENV = {
+      url: process.env.NEXT_PUBLIC_SUPABASE_URL,
+      key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    };
     for (const src of FILES) {
       const s = document.createElement("script");
       s.src = src;

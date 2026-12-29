@@ -39,7 +39,7 @@ const Public = (() => {
             <div><h4>Contribute</h4><a href="#" data-act="contribute">Add a meaning</a><a href="#/meanings?view=recent">Recent interpretations</a><a href="#/community">Top contributors</a><a href="#/saved">Saved songs</a></div>
             <div><h4>Platform</h4><a href="#/albums">All albums</a><a href="#/search?q=">Search</a></div>
           </div>
-          <div class="base"><span>All artists, songs and lyrics shown are fictional demonstration content.</span><span>No account needed · Contributions are saved in this browser</span></div>
+          <div class="base"><span>All artists, songs and lyrics shown are fictional demonstration content.</span><span>No account needed · ${REMOTE ? "Contributions are reviewed before they appear" : "Contributions are saved in this browser"}</span></div>
         </div>
       </footer>
     </div>`;

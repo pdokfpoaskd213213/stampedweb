@@ -4,7 +4,9 @@
    ========================================================= */
 const DB = (() => {
   const KEY = "stamped.store.v1";
+  const LOCAL_KEY = "stamped.local.v1"; /* veritabanı modunda yalnızca cihaza özel bilgiler */
   let S = null;
+  let ready = !REMOTE;
 
   function fromSeed() {
     const s = JSON.parse(JSON.stringify(SEED));
@@ -26,13 +28,48 @@ const DB = (() => {
     } catch (e) { /* storage unavailable */ }
     S = fromSeed();
   }
-  const persist = debounce(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast("Could not save to this browser's storage", "err"); } }, 120);
+  const persist = debounce(() => {
+    try {
+      if (!REMOTE) localStorage.setItem(KEY, JSON.stringify(S));
+      else if (ready) localStorage.setItem(LOCAL_KEY, JSON.stringify({ saved: S.local.saved, recent: S.local.recent, name: S.local.name }));
+    } catch (e) { toast("Could not save to this browser's storage", "err"); }
+  }, 120);
 
-  load();
+  /* veritabanındaki katkıcısı olmayan yorumlar için görünen ad kaydı */
+  function visitorFor(name, joined) {
+    const nm = String(name || "").trim();
+    if (!nm || nm === (S.settings.defaultName || "Anonymous listener")) return "c-anon";
+    const id = "v-" + encodeURIComponent(nm.toLowerCase()).replace(/[^A-Za-z0-9]/g, "_");
+    if (!S.contributors.some((c) => c.id === id)) S.contributors.push({ id, name: nm, role: "Visitor", bio: "", color: "", joined: joined || new Date().toISOString() });
+    return id;
+  }
+
+  async function init() {
+    if (!REMOTE) return;
+    const d = await REMOTE.load();
+    const s = fromSeed();
+    const c = d.content;
+    Object.assign(s, { genres: d.genres, contributors: d.contributors, artists: d.artists, albums: d.albums, collections: d.collections, replies: d.replies, activity: [] });
+    if (c.homepage) s.homepage = c.homepage;
+    if (c.nav) s.nav = c.nav;
+    if (c.settings) s.settings = c.settings;
+    s.songs = d.songs.map(({ lyricsText, ...song }) => ({ ...song, lyrics: Lyr.parse(lyricsText) }));
+    try { Object.assign(s.local, JSON.parse(localStorage.getItem(LOCAL_KEY)) || {}); } catch (e) {}
+    s.local.mine = d.mine;
+    s.local.votes = Object.fromEntries(d.votes.map((v) => [v.annotationId, v.value]));
+    S = s;
+    S.annotations = d.annotations.map(({ authorName, ...a }) => ({ ...a, contributorId: a.contributorId || visitorFor(authorName, a.createdAt) }));
+    ready = true;
+  }
+
+  if (REMOTE) S = fromSeed(); else load();
 
   const byId = (arr, id) => arr.find((x) => x.id === id);
   const api = {
     get s() { return S; },
+    get ready() { return ready; },
+    init,
+    visitorFor,
     save() { persist(); },
     reset() { S = fromSeed(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} },
     log(type, text) { S.activity.unshift({ id: uid("ev"), type, text, at: new Date().toISOString() }); S.activity = S.activity.slice(0, 80); },

@@ -39,7 +39,7 @@ const SongPage = (() => {
     const song = DB.song(r.path[1]);
     if (!song || !DB.isPubSong(song.id)) return Public.notFound("song");
     if (SP.songId !== song.id) reset(song.id);
-    try { if (!sessionStorage.getItem("v:" + song.id)) { sessionStorage.setItem("v:" + song.id, "1"); song.views++; DB.save(); } } catch (e) {}
+    try { if (!sessionStorage.getItem("v:" + song.id)) { sessionStorage.setItem("v:" + song.id, "1"); song.views++; if (REMOTE) REMOTE.view(song.id); else DB.save(); } } catch (e) {}
     DB.pushRecent("song", song.id);
     const tab = r.path[2] || "lyrics";
     const ar = DB.artist(song.artistId), al = song.albumId && DB.album(song.albumId);
@@ -291,7 +291,9 @@ const SongPage = (() => {
     $("#addRef").addEventListener("click", () => { if (ce) sync(); if (SP.draft.refs.length < 5) SP.draft.refs.push(""); paintMargin(); setTimeout(() => $$("#refs input").pop()?.focus(), 10); });
     if (ce && !SP.draft.html) setTimeout(() => ce.focus(), 40);
   }
-  function publish() {
+  let sending = false;
+  async function publish() {
+    if (sending) return;
     const song = DB.song(SP.songId), st = DB.s.settings;
     const ce = $("#ce"); if (ce) SP.draft.html = ce.innerHTML;
     const html = sanitize(SP.draft.html), text = stripHtml(html), name = SP.draft.name.trim();
@@ -306,12 +308,20 @@ const SongPage = (() => {
     const flagged = DB.autoFlag(text + " " + refs.join(" "));
     const status = flagged ? "flagged" : st.requireApproval ? "pending" : "approved";
     const id = uid("a");
+    const content = /^<(p|blockquote)/.test(html) ? html : `<p>${html}</p>`;
+    if (REMOTE) {
+      sending = true;
+      try { await REMOTE.insert("annotations", { id, song_id: song.id, selected_lyric: Lyr.textOf(toks, a, b), start_index: a, end_index: b, content, author_name: name, refs }); }
+      catch (e) { console.error(e); toast("Could not submit. Please try again.", "err"); return; }
+      finally { sending = false; }
+    }
     commit((s) => {
-      const c = DB.ensureContributor(name);
-      s.annotations.unshift({ id, songId: song.id, selectedLyric: Lyr.textOf(toks, a, b), startIndex: a, endIndex: b, content: /^<(p|blockquote)/.test(html) ? html : `<p>${html}</p>`, contributorId: c.id, votes: 0, createdAt: new Date().toISOString(), status, featured: false, refs, detached: false });
+      const cid = REMOTE ? DB.visitorFor(name) : DB.ensureContributor(name).id;
+      s.annotations.unshift({ id, songId: song.id, selectedLyric: Lyr.textOf(toks, a, b), startIndex: a, endIndex: b, content, contributorId: cid, votes: 0, createdAt: new Date().toISOString(), status, featured: false, refs, detached: false });
       s.local.mine.push(id);
       if (name) s.local.name = name;
     }, { log: [flagged ? "flag" : "annotation", `${flagged ? "Interpretation auto-flagged" : status === "pending" ? "New interpretation submitted" : "New interpretation published"} on “${song.title}”`], render: false });
+    if (SP.songId !== song.id) { toast("Submitted. An editor will review it shortly.", "warn"); return; }
     SP.draft = fresh();
     SP.sel = null; SP.mode = "read";
     SP.read = { ids: DB.annsOf(song.id).filter((x) => x.startIndex === a && x.endIndex === b).map((x) => x.id), range: [a, b] };
@@ -366,15 +376,13 @@ const SongPage = (() => {
       e.preventDefault();
       const body = $("#thBody").value.trim(), name = $("#thName").value.trim();
       if (body.length < 3) { toast("Write a little more before posting", "err"); return; }
-      postReply(song, null, body, name);
-      Router.setQuery({ quote: "" });
+      postReply(song, null, body, name).then((ok) => { if (ok && SP.songId === song.id) Router.setQuery({ quote: "" }); });
     });
     $("#main").onsubmit = (e) => {
       const f = e.target.closest(".reply-form[data-ann]"); if (!f) return;
       e.preventDefault();
       const body = f.body.value.trim(); if (body.length < 2) { toast("Reply is empty", "err"); return; }
-      postReply(song, f.dataset.ann, body, f.author.value.trim());
-      if (tab === "lyrics") paintMargin(); else Router.refresh();
+      postReply(song, f.dataset.ann, body, f.author.value.trim()).then((ok) => { if (!ok || SP.songId !== song.id) return; if (tab === "lyrics") paintMargin(); else Router.refresh(); });
     };
     if (tab !== "lyrics") return;
     const ly = $("#lyrics");
@@ -426,12 +434,24 @@ const SongPage = (() => {
     if (SP.sel && SP.sel[0] === ws[0] && SP.sel[1] === ws[ws.length - 1] && SP.mode !== "edit") { clearSel(); return; }
     setSel(ws[0], ws[ws.length - 1]);
   }
-  function postReply(song, annId, body, name) {
+  async function postReply(song, annId, body, name) {
+    if (REMOTE) {
+      if (sending) return false;
+      sending = true;
+      const author = name || DB.s.settings.defaultName || "Anonymous listener";
+      try { await REMOTE.insert("replies", { id: uid("r"), song_id: song.id, annotation_id: annId, author, body }); }
+      catch (e) { console.error(e); toast("Could not send your reply. Please try again.", "err"); return false; }
+      finally { sending = false; }
+      if (name) { DB.s.local.name = name; DB.save(); }
+      toast("Reply submitted. An editor will review it shortly.", "warn");
+      return true;
+    }
     const flagged = DB.autoFlag(body);
     const author = name || DB.s.settings.defaultName || "Anonymous listener";
     commit((s) => { s.replies.push({ id: uid("r"), songId: song.id, annotationId: annId, author, body, createdAt: new Date().toISOString(), votes: 0, status: flagged ? "flagged" : "visible" }); if (name) s.local.name = name; },
       { log: [flagged ? "flag" : "reply", `${flagged ? "Reply auto-flagged" : "New reply"} on “${song.title}”`], render: false });
     toast(flagged ? "Your reply was held for moderation" : "Reply posted", flagged ? "warn" : "ok");
+    return true;
   }
 
   /* ---------- actions ---------- */
@@ -452,8 +472,13 @@ const SongPage = (() => {
   Actions.toggleReplies = (el) => { const id = el.dataset.id; SP.openReplies.has(id) ? SP.openReplies.delete(id) : SP.openReplies.add(id); if ($("#margin")) paintMargin(); else Router.refresh(); };
   Actions.vote = (el) => {
     const id = el.dataset.id, d = +el.dataset.d;
-    commit((s) => { const a = DB.ann(id); const cur = s.local.votes[id] || 0; const nv = cur === d ? 0 : d; a.votes += nv - cur; if (nv) s.local.votes[id] = nv; else delete s.local.votes[id]; }, { render: false });
-    if ($("#margin")) paintMargin(); else Router.refresh();
+    const cur = DB.s.local.votes[id] || 0, nv = cur === d ? 0 : d;
+    const apply = (from, to) => {
+      commit((s) => { const a = DB.ann(id); a.votes += to - from; if (to) s.local.votes[id] = to; else delete s.local.votes[id]; }, { render: false });
+      if ($("#margin")) paintMargin(); else Router.refresh();
+    };
+    apply(cur, nv);
+    if (REMOTE) REMOTE.vote(id, nv).catch((e) => { console.error(e); apply(nv, cur); toast("Could not save your vote", "err"); });
   };
   Actions.copyAnn = (el) => copyText(location.href.split("#")[0] + `#/song/${SP.songId}?a=${el.dataset.id}`, "Link to interpretation copied");
   Actions.saveSong = () => {
