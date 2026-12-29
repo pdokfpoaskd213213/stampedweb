@@ -36,7 +36,7 @@ const Public = (() => {
               <a class="brand" href="#/home"><span class="mark"></span><span class="word">${esc(st.title)}</span></a>
               <p style="margin-top:16px">${esc(st.description)}</p>
             </div>
-            <div><h4>Keşfet</h4>${DB.s.nav.filter((n) => n.visible).map((n) => `<a href="${NAV_ROUTES[n.key]}">${esc(({home:"Ana sayfa",discover:"Keşfet",artists:"Sanatçılar",songs:"Şarkılar",albums:"Albümler",meanings:"Sözler ve Anlamlar",community:"Topluluk"})[n.key] || n.label)}</a>`).join("")}</div>
+            <div><h4>Keşfet</h4>${DB.s.nav.filter((n) => n.visible).map((n) => `<a href="${NAV_ROUTES[n.key]}">${esc(n.label)}</a>`).join("")}</div>
             <div><h4>Katkı</h4><a href="#" data-act="contribute">Anlam ekle</a><a href="#/meanings?view=recent">Son yorumlar</a><a href="#/community">En çok katkı yapanlar</a><a href="#/saved">Kaydedilen şarkılar</a></div>
             <div><h4>Site</h4><a href="#/albums">Tüm albümler</a><a href="#/search?q=">Ara</a></div>
           </div>
@@ -47,7 +47,9 @@ const Public = (() => {
   }
   function paintNav(key) {
     const nav = $("#pubnav");
-    nav.innerHTML = `<a href="#/home" data-act="jump" data-to=".charts">Çok okunanlar</a><a href="#/home" data-act="jump" data-to=".band">İzle</a><a href="#/community" class="${key === "community" ? "active" : ""}">Topluluk</a>`;
+    nav.innerHTML = (DB.s.homepage.menu || MENU_DEFAULT).filter((m) => m.visible).map((m) => m.to.startsWith("jump:")
+      ? `<a href="#/home" data-act="jump" data-to="${esc(m.to.slice(5))}">${esc(m.label)}</a>`
+      : `<a href="${esc(m.to)}" class="${m.to === "#/" + key ? "active" : ""}">${esc(m.label)}</a>`).join("");
     nav.classList.remove("open");
     const saved = DB.s.local.saved.filter((id) => DB.isPubSong(id)).length;
     $("#savedBtn").innerHTML = icon(saved ? "bookmarkFill" : "bookmark") + (saved ? `<span class="badge">${saved}</span>` : "");
@@ -268,8 +270,13 @@ const Public = (() => {
     $$(".tabs .chip").forEach((c) => c.classList.toggle("on", c === el));
     $("#chart").innerHTML = chartRows(el.dataset.k);
   };
+  /* İzle: panelden seçilenler, yoksa en popüler üç şarkı */
+  const videoList = (hp, songs) => {
+    const chosen = (hp.videos || []).filter((v) => DB.isPubSong(v.songId)).map((v) => ({ x: DB.song(v.songId), url: v.url }));
+    return chosen.length ? chosen : topSongs(songs).slice(0, 3).map((x) => ({ x }));
+  };
   HOME_SECTIONS.trending = (hp, songs) => `<section class="wrap charts"><h2>Çok okunanlar</h2><div class="tabs"><button class="chip on" data-act="chartTab" data-k="songs">Şarkılar</button><button class="chip" data-act="chartTab" data-k="artists">Sanatçılar</button></div><div id="chart">${chartRows("songs")}</div><p><a class="btn quiet" href="#/songs?sort=popular">Tüm şarkılara göz at</a></p></section>
-    <section class="band"><div class="wrap"><h2>İzle</h2><div class="vids">${topSongs(songs).slice(0, 3).map((x) => `<a href="#/song/${x.id}">${songArt(x)}<b>${esc(x.title)}, dize dize</b><div>${who(x)}</div></a>`).join("")}</div></div></section>`;
+    <section class="band"><div class="wrap"><h2>İzle</h2><div class="vids">${videoList(hp, songs).map(({ x, url }) => `<a href="${url ? esc(url) : "#/song/" + x.id}"${url ? ' target="_blank" rel="noopener"' : ""}>${songArt(x)}<b>${esc(x.title)}, dize dize</b><div>${who(x)}</div></a>`).join("")}</div></div></section>`;
 
   /* =========================================================
      DISCOVER
@@ -656,7 +663,7 @@ const Public = (() => {
     if (p0 === "song" && DB.song(r.path[1])) t = DB.song(r.path[1]).title + " — " + DB.artist(DB.song(r.path[1]).artistId)?.name;
     if (p0 === "artist" && DB.artist(r.path[1])) t = DB.artist(r.path[1]).name;
     if (p0 === "album" && DB.album(r.path[1])) t = DB.album(r.path[1]).title;
-    document.title = `${t} · ${st.title}`;
+    document.title = p0 === "home" && st.seoTitle ? st.seoTitle : `${t} · ${st.title}`;
   }
   return { render, trackTable, annEntry, secHead, notFound };
 })();

@@ -1027,3 +1027,21 @@ select.inp{appearance:none;-webkit-appearance:none;padding-right:32px;background
 .adm-sub{margin:var(--s6) 0 0}
 .admin-page form.adm-form{margin-top:var(--s4);max-width:460px}
 .adm-row .adm-role{width:auto}
+
+/* site düzeni ve önizleme */
+.se{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:var(--s6);align-items:start}
+.se-block{margin-top:var(--s5)}
+.se-block .h3{margin-bottom:8px}
+.se-block>select{width:100%;margin-top:8px}
+.se-row{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--rule)}
+.se-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.se-row>.inp{flex:1;min-width:0}
+.se-wrap{flex-wrap:wrap}
+.se-wrap>.inp{flex-basis:100%}
+.se-save{position:sticky;bottom:0;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 0;background:var(--paper)}
+.se-preview{position:sticky;top:80px;margin-top:var(--s5)}
+.se-screen{position:relative;height:70vh;margin-top:10px;overflow:hidden;border:1px solid var(--rule)}
+.se-screen iframe{position:absolute;top:0;border:0;transform-origin:top left}
+@media (max-width:900px){.se{grid-template-columns:minmax(0,1fr)}.se-preview{position:static}}
+.note-done b{text-decoration:line-through;color:var(--ink-2)}
+.note-body{white-space:pre-line}

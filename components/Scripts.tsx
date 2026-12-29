@@ -18,6 +18,8 @@ const FILES = [
   "/js/11-song.js",
   "/js/09c-profile.js",
   "/js/09d-admin.js",
+  "/js/09e-site.js",
+  "/js/09f-notes.js",
   "/js/12-boot.js"
 ];
 

@@ -214,8 +214,8 @@ const Admin = (() => {
   function render(r) {
     const isMod = REMOTE.member().role === "moderator"; /* moderatör yalnızca onay kuyruğunu görür */
     const section = isMod ? "queue" : r.path[1];
-    const kind = KINDS[section] || ["queue", "accounts", "characters"].includes(section) ? section : "", K = KINDS[kind];
-    const tabs = isMod ? [["queue", "Onay", waiting()]] : [["", "Genel bakış"], ["queue", "Onay", waiting()], ...Object.entries(KINDS).map(([k, v]) => [k, v.label]), ["accounts", "Hesaplar"], ["characters", "Karakterler"]];
+    const kind = KINDS[section] || ["queue", "home", "menu", "settings", "plan", "notes", "accounts", "characters"].includes(section) ? section : "", K = KINDS[kind];
+    const tabs = isMod ? [["queue", "Onay", waiting()]] : [["", "Genel bakış"], ["queue", "Onay", waiting()], ...Object.entries(KINDS).map(([k, v]) => [k, v.label]), ["home", "Ana sayfa"], ["menu", "Menü"], ["settings", "Ayarlar"], ["plan", "Plan"], ["notes", "Notlar"], ["accounts", "Hesaplar"], ["characters", "Karakterler"]];
     requestAnimationFrame(() => {
       const nav = $(".admin-page .tabs"), on = nav && $(".on", nav);
       if (on) nav.scrollLeft += on.getBoundingClientRect().right - nav.getBoundingClientRect().right;
@@ -223,7 +223,7 @@ const Admin = (() => {
     return `<div class="wrap admin-page"><h1 class="h3">Yönetim</h1>
       <nav class="tabs" aria-label="Yönetim bölümleri">${tabs.map(([k, l, c]) => `<a href="#/admin${k ? "/" + k : ""}" class="${kind === k ? "on" : ""}">${l}${c ? `<span class="c">${c}</span>` : ""}</a>`).join("")}</nav>
       ${K ? `<div class="adm-bar"><input class="inp" id="admSearch" type="search" aria-label="${K.label} içinde ara" placeholder="Search"><button class="btn" data-act="admEdit" data-kind="${kind}">Yeni ${K.one} ekle</button></div>
-        ${DB.s[kind].length ? `<ul class="adm-list">${byName(DB.s[kind], kind === "artists" || kind === "genres" ? "name" : "title").map((x) => row(kind, x)).join("")}</ul>` : emptyState("Henüz kayıt yok", "İlk kaydı yukarıdaki düğmeyle ekle.")}` : kind === "queue" ? queue(FILTERS[r.path[2]] ? r.path[2] : "") : kind ? peopleView(r.path) : overview()}</div>`;
+        ${DB.s[kind].length ? `<ul class="adm-list">${byName(DB.s[kind], kind === "artists" || kind === "genres" ? "name" : "title").map((x) => row(kind, x)).join("")}</ul>` : emptyState("Henüz kayıt yok", "İlk kaydı yukarıdaki düğmeyle ekle.")}` : kind === "queue" ? queue(FILTERS[r.path[2]] ? r.path[2] : "") : ["home", "menu", "settings"].includes(kind) ? SiteEditor.render(kind) : kind === "plan" || kind === "notes" ? AdminNotes.render(kind === "plan" ? "plan" : "note") : kind ? peopleView(r.path) : overview()}</div>`;
   }
 
   document.addEventListener("input", (e) => {

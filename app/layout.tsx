@@ -1,10 +1,33 @@
 import type { Metadata, Viewport } from "next";
 import "../styles/globals.css";
 
-export const metadata: Metadata = {
+const FALLBACK = {
   title: "stamped — sözler, anlamlar ve arkasındaki hikâyeler",
   description: "stamped, şarkı sözlerinin ve onları okumanın pek çok yolunun bağımsız arşividir.",
 };
+
+/* Panelde kaydedilen meta bilgileri sunucuda okunur; dakikada bir tazelenir. */
+export async function generateMetadata(): Promise<Metadata> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  let st: Record<string, string> = {};
+  if (url && key) {
+    try {
+      const res = await fetch(`${url}/rest/v1/site_content?key=eq.settings&select=value`, { headers: { apikey: key }, next: { revalidate: 60 } });
+      if (res.ok) st = (await res.json())[0]?.value ?? {};
+    } catch {}
+  }
+  const title = st.seoTitle || FALLBACK.title;
+  const description = st.seoDescription || FALLBACK.description;
+  const images = st.ogImage ? [st.ogImage] : undefined;
+  return {
+    title,
+    description,
+    icons: st.favicon ? { icon: st.favicon } : undefined,
+    openGraph: { title, description, images, type: "website" },
+    twitter: { card: images ? "summary_large_image" : "summary", title, description, images },
+  };
+}
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
