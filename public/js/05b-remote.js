@@ -54,6 +54,8 @@ const REMOTE = (() => {
 
   const camel = (row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k.replace(/_(\w)/g, (_, c) => c.toUpperCase()), v]));
 
+  const snake = (row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k.replace(/[A-Z]/g, (c) => "_" + c.toLowerCase()), v]));
+
   async function all(table, select, order, tk) {
     const rows = [], size = 1000;
     for (let from = 0; ; from += size) {
@@ -121,6 +123,16 @@ const REMOTE = (() => {
       const tk = await token(false);
       if (!tk || !this.member()) throw new Error("sign in required");
       await call("/rest/v1/" + table, { method: "POST", body: row, token: tk, headers: { Prefer: "return=minimal" } });
+    },
+    /* yönetim paneli: alan adları veritabanı biçimine (snake_case) çevrilir */
+    async upsert(table, row) {
+      await call("/rest/v1/" + table, { method: "POST", body: snake(row), token: await token(false), headers: { Prefer: "resolution=merge-duplicates,return=minimal" } });
+    },
+    async patch(table, id, row) {
+      await call(`/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, { method: "PATCH", body: snake(row), token: await token(false), headers: { Prefer: "return=minimal" } });
+    },
+    async remove(table, id) {
+      await call(`/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, { method: "DELETE", token: await token(false) });
     },
     async vote(annotationId, value) {
       return call("/rest/v1/rpc/cast_vote", { method: "POST", body: { p_annotation: annotationId, p_value: value }, token: await token(true) });

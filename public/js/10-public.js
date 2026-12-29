@@ -646,7 +646,7 @@ const Public = (() => {
     const pages = {
       home: [home, null, "Ana sayfa"], discover: [discover, mountDiscover, "Keşfet"], artists: [artists, mountArtists, "Sanatçılar"], artist: [artistPage, null, "Sanatçı"],
       albums: [albums, mountAlbums, "Albümler"], album: [albumPage, null, "Albüm"], songs: [songsPage, mountSongs, "Şarkılar"], song: [SongPage.render, SongPage.mount, "Şarkı"],
-      meanings: [meanings, mountMeanings, "Sözler ve Anlamlar"], community: [community, null, "Topluluk"], search: [searchPage, mountSearchPage, "Arama"], saved: [savedPage, null, "Kaydedilenler"], profile: [(r) => Profile.render(r), null, "Profil"], admin: [home, () => Account.adminEntry(), "Ana sayfa"]
+      meanings: [meanings, mountMeanings, "Sözler ve Anlamlar"], community: [community, null, "Topluluk"], search: [searchPage, mountSearchPage, "Arama"], saved: [savedPage, null, "Kaydedilenler"], profile: [(r) => Profile.render(r), null, "Profil"], admin: [(r) => (REMOTE && REMOTE.member() ? Admin.render(r) : home(r)), () => Account.adminEntry(), "Yönetim"]
     };
     const [fn, mount, title] = pages[p0] || [() => notFound(), null, "Bulunamadı"];
     const main = $("#main");

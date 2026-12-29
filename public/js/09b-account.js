@@ -56,11 +56,11 @@ const Account = (() => {
     });
   }
 
-  /* #/admin: giriş penceresini açar; panel geldiğinde burası panele bağlanacak */
+  /* #/admin: giriş yoksa ana sayfada giriş penceresini açar; girişliyse panel görünür */
   function adminEntry() {
-    if (!REMOTE) return;
+    if (!REMOTE || REMOTE.member()) return;
     history.replaceState(null, "", "#/home");
-    if (!REMOTE.member()) open();
+    open();
   }
 
   Actions.signIn = open;

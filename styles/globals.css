@@ -992,3 +992,34 @@ select.inp{appearance:none;-webkit-appearance:none;padding-right:32px;background
 .pf-danger{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--rule);padding-top:var(--s6)}
 .pf-danger p{margin:0;color:var(--ink-2);font-size:14px}
 .pf-danger .pf-err{color:var(--err)}
+.pf-head-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
+.profile-me .pf-head-actions .btn{margin-left:0}
+.admin-page{padding-top:var(--s7);padding-bottom:var(--s8)}
+.admin-page h1{margin:0 0 var(--s4)}
+.admin-page .tabs{overflow-x:auto;white-space:nowrap}
+.adm-bar{display:flex;flex-wrap:wrap;gap:8px;margin:var(--s5) 0 var(--s4)}
+.adm-bar .inp{flex:1 1 200px;width:auto}
+.adm-list,.adm-cards,.adm-order{list-style:none;margin:0;padding:0}
+.adm-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--rule)}
+.adm-row[hidden]{display:none}
+.adm-row>div{flex:1;min-width:0;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.adm-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:var(--s5)}
+.adm-cards a{display:flex;flex-direction:column;height:100%;padding:16px;border:1px solid var(--rule);background:var(--card)}
+.adm-cards a:hover{border-color:var(--ink)}
+.adm-cards b{font-size:28px;font-variant-numeric:tabular-nums}
+.adm-form{display:flex;flex-direction:column;gap:14px}
+.adm-form fieldset{border:0;margin:0;padding:0;min-width:0}
+.adm-many>div{display:flex;flex-wrap:wrap;gap:8px 16px;max-height:180px;overflow:auto;padding-top:6px}
+.adm-order li{display:flex;align-items:center;gap:6px;padding:4px 0}
+.adm-order li span{flex:1;min-width:0}
+.adm-err{margin:0;font-size:13px;color:var(--err)}
+.adm-err:empty{display:none}
+@media (max-width:560px){.adm-row{flex-wrap:wrap}.adm-row>div{flex-basis:100%}}
+.adm-trust{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:var(--s5) 0 var(--s4);font-size:14px}
+.adm-trust .inp{width:80px}
+.adm-trust .meta{flex-basis:100%}
+.adm-filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:var(--s3)}
+.adm-comment{padding:var(--s4) 0;border-bottom:1px solid var(--rule);overflow-wrap:anywhere}
+.adm-comment blockquote{margin:8px 0;padding-left:10px;border-left:3px solid var(--rule);white-space:pre-line;color:var(--ink-2)}
+.adm-comment .body,.adm-comment>p{max-width:65ch;margin:8px 0}
+.adm-actions{display:flex;gap:8px;margin-top:10px}

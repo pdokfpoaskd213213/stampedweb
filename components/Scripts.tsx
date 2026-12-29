@@ -17,6 +17,7 @@ const FILES = [
   "/js/10-public.js",
   "/js/11-song.js",
   "/js/09c-profile.js",
+  "/js/09d-admin.js",
   "/js/12-boot.js"
 ];
 

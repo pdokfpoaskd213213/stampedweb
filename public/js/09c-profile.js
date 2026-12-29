@@ -170,7 +170,7 @@ const Profile = (() => {
       if (on) nav.scrollLeft += on.getBoundingClientRect().right - nav.getBoundingClientRect().right;
     });
     return `<div class="wrap profile-page">
-      <header class="profile-me">${avatar(me.name, "", "lg")}<div><h1 class="h3">${esc(me.name)}</h1><div class="meta">@<span lang="en">${esc(me.email.split("@")[0])}</span> · Yönetici</div>${about ? `<p class="pf-about">${esc(about)}</p>` : ""}</div><button class="btn quiet sm" data-act="signOut">Çıkış yap</button></header>
+      <header class="profile-me">${avatar(me.name, "", "lg")}<div><h1 class="h3">${esc(me.name)}</h1><div class="meta">@<span lang="en">${esc(me.email.split("@")[0])}</span> · Yönetici</div>${about ? `<p class="pf-about">${esc(about)}</p>` : ""}</div><div class="pf-head-actions"><a class="btn sm" href="#/admin">Yönetim</a><button class="btn quiet sm" data-act="signOut">Çıkış yap</button></div></header>
       <nav class="tabs" aria-label="Profil bölümleri">${tabs.map(([k, l, c]) => `<a href="#/profile${k ? "/" + k : ""}" class="${tab === k ? "on" : ""}"${tab === k ? ' aria-current="page"' : ""}>${l}${c != null ? `<span class="c">${c}</span>` : ""}</a>`).join("")}</nav>
       <div class="pf-body">${tab === "settings" ? settings(me) : VIEWS[tab](d)}</div></div>`;
   }
