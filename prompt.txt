@@ -1,0 +1,10 @@
+Projeyi bir kere oku, tekrar tekrar okuma. Vercel yayını, vscode'dan güncelliyorum.
+Kurallar:
+Sadece istediğim değişiklikleri yap, başka şeye dokunma, "iyileştirme" yapma.
+Zip'e sadece değişen ve yeni dosyaları koy, proje köküyle aynı klasör yapısında.
+Sitede veritabanı var, sql editöre atılmalık bir iş olursa sql klasörüne at ve bunu bana belirt
+Tasarım sade ve tatlı kalsın, animasyonlar yumuşak ve minimal olsun. Yapay zekâ işi gibi görünmesin.
+her mesajda yaptığın değişiklikleri ekle, yani 1. mesajda yaptığın değişikliği 2. mesajda unutma. verdiğin halinin en günceli olduğunu aklında tut hep.
+Her seferinde sadece istediğim kısımları düzelttiğinin dosyalarını at, önceki istekleri dahil et ancak zipe ekleme tekrar tekrar
+
+her istekte sana başta verilen skilleri hatırla, gerektiğinde onları kullanmayı unutma.
