@@ -10,7 +10,9 @@ const REMOTE = (() => {
 
   const SKEY = "stamped.session.v1";
   let session = null, pending = null;
-  try { session = JSON.parse(localStorage.getItem(SKEY)); } catch (e) {}
+  const read = () => { try { session = JSON.parse(localStorage.getItem(SKEY)); } catch (e) {} };
+  read();
+  window.addEventListener("storage", (e) => { if (e.key === SKEY) read(); }); /* başka sekmede giriş/çıkış */
 
   async function call(path, { method = "GET", body, token, headers } = {}) {
     const h = { apikey: KEY, ...headers };
@@ -18,12 +20,13 @@ const REMOTE = (() => {
     if (body) h["Content-Type"] = "application/json";
     const res = await fetch(URL_ + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
     const text = await res.text();
-    if (!res.ok) { const err = new Error(text || res.statusText); err.status = res.status; throw err; }
+    if (!res.ok) { const err = new Error(text || res.statusText); err.status = res.status; try { err.code = JSON.parse(text).error_code; } catch (e) {} throw err; }
     return text ? JSON.parse(text) : null;
   }
 
   function keep(d) {
-    session = { access: d.access_token, refresh: d.refresh_token, expires: Date.now() + (d.expires_in || 3600) * 1000 };
+    const u = d.user || {};
+    session = { access: d.access_token, refresh: d.refresh_token, expires: Date.now() + (d.expires_in || 3600) * 1000, email: u.email || "", name: (u.user_metadata && u.user_metadata.display_name) || "" };
     try { localStorage.setItem(SKEY, JSON.stringify(session)); } catch (e) {}
     return session.access;
   }
@@ -58,6 +61,22 @@ const REMOTE = (() => {
   }
 
   return {
+    /* anonim oturumun e-postası yoktur; hesap sayılmaz */
+    member: () => (session && session.email ? { name: session.name || "Member", email: session.email } : null),
+    async signUp(name, email, password) {
+      const d = await call("/auth/v1/signup", { method: "POST", body: { email, password, data: { display_name: name } } });
+      if (!d.access_token) { const e = new Error("confirm"); e.code = "confirm_email"; throw e; }
+      keep(d);
+    },
+    async signIn(email, password) {
+      keep(await call("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } }));
+    },
+    async signOut() {
+      const tk = session && session.access;
+      session = null;
+      try { localStorage.removeItem(SKEY); } catch (e) {}
+      if (tk) await call("/auth/v1/logout?scope=local", { method: "POST", token: tk }).catch(() => {});
+    },
     async load() {
       let tk = null;
       try { tk = await token(false); } catch (e) { /* okuma oturumsuz da çalışır */ }
@@ -77,7 +96,9 @@ const REMOTE = (() => {
       return { genres, contributors, artists, albums, songs, annotations, replies, collections, content: Object.fromEntries(content.map((c) => [c.key, c.value])), votes, mine };
     },
     async insert(table, row) {
-      await call("/rest/v1/" + table, { method: "POST", body: row, token: await token(true), headers: { Prefer: "return=minimal" } });
+      const tk = await token(false);
+      if (!tk || !this.member()) throw new Error("sign in required");
+      await call("/rest/v1/" + table, { method: "POST", body: row, token: tk, headers: { Prefer: "return=minimal" } });
     },
     async vote(annotationId, value) {
       return call("/rest/v1/rpc/cast_vote", { method: "POST", body: { p_annotation: annotationId, p_value: value }, token: await token(true) });

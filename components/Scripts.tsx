@@ -13,6 +13,7 @@ const FILES = [
   "/js/07-search.js",
   "/js/08-ui.js",
   "/js/09-router.js",
+  "/js/09b-account.js",
   "/js/10-public.js",
   "/js/11-song.js",
   "/js/12-boot.js"

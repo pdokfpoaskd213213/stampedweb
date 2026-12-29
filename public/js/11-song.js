@@ -105,7 +105,7 @@ const SongPage = (() => {
         ${mine ? `<span class="tag" style="margin-left:auto">Yours</span>` : ""}
       </div>
       ${open ? `<div class="replies">${reps.map((rp) => `<div class="reply"><div class="rw">${avatar(rp.author)}<b>${esc(rp.author)}</b>${relTime(rp.createdAt)}</div><p>${esc(rp.body)}</p></div>`).join("")}
-        ${a.status === "approved" ? `<form class="reply-form" data-ann="${a.id}"><textarea class="inp" name="body" rows="2" placeholder="Add to the discussion…" required maxlength="800"></textarea><div class="row"><input class="inp sm" name="author" placeholder="Display name (optional)" value="${esc(DB.s.local.name)}" maxlength="40"><button class="btn sm" type="submit">Reply</button></div></form>` : ""}</div>` : ""}
+        ${a.status !== "approved" ? "" : !Account.can() ? Account.gate("Sign in to reply.") : `<form class="reply-form" data-ann="${a.id}"><textarea class="inp" name="body" rows="2" placeholder="Add to the discussion…" required maxlength="800"></textarea><div class="row">${REMOTE ? "" : `<input class="inp sm" name="author" placeholder="Display name (optional)" value="${esc(DB.s.local.name)}" maxlength="40">`}<button class="btn sm" type="submit">Reply</button></div></form>`}</div>` : ""}
     </div>`;
   }
 
@@ -141,11 +141,13 @@ const SongPage = (() => {
     const d = SP.draft;
     const existing = overlapping(song, a, b).filter((x) => x.status === "approved").length;
     const st = DB.s.settings;
+    if (!Account.can()) return `<div class="mp-head"><span class="kicker red">Add a meaning</span><button class="icon-btn" data-act="cancelEdit" aria-label="Cancel">${icon("x")}</button></div>
+      <div class="quote-box sel" style="margin-bottom:16px">${esc(Lyr.textOf(toks, a, b))}</div>${Account.gate("Sign in to write an interpretation.")}`;
     return `<div class="mp-head"><span class="kicker red">Add a meaning</span><button class="icon-btn" data-act="cancelEdit" aria-label="Cancel">${icon("x")}</button></div>
       <div class="editor" id="editor">
         <div><div class="lbl" style="margin-bottom:6px">Selected lyric</div><div class="quote-box sel">${esc(Lyr.textOf(toks, a, b))}</div>
         ${existing ? `<div class="meta" style="margin-top:8px">${existing} existing reading${existing > 1 ? "s" : ""} overlap this passage. <a class="link" href="#" data-act="readSel">Read them first</a></div>` : ""}</div>
-        <div class="field"><label for="edName">Display name ${st.allowAnonymous ? `<span class="muted" style="font-weight:400">(optional)</span>` : ""}</label><input class="inp" id="edName" maxlength="40" placeholder="${esc(st.defaultName)}" value="${esc(d.name)}"><span class="err-msg">Please add a display name.</span></div>
+        ${REMOTE ? `<p class="meta" style="margin:0">Posting as <b>${esc(REMOTE.member().name)}</b></p>` : `<div class="field"><label for="edName">Display name ${st.allowAnonymous ? `<span class="muted" style="font-weight:400">(optional)</span>` : ""}</label><input class="inp" id="edName" maxlength="40" placeholder="${esc(st.defaultName)}" value="${esc(d.name)}"><span class="err-msg">Please add a display name.</span></div>`}
         <div class="field" id="edField"><label>Your interpretation</label>
           <div class="rte">
             <div class="tb" role="toolbar" aria-label="Formatting">
@@ -165,7 +167,7 @@ const SongPage = (() => {
           <div id="refs" style="display:flex;flex-direction:column;gap:6px">${d.refs.map((u, i) => `<div class="ref-row"><input class="inp sm" data-ref="${i}" value="${esc(u)}" placeholder="https://source.example/interview"><button type="button" class="btn quiet sm" data-delref="${i}" aria-label="Remove reference">${icon("x", "sm")}</button></div>`).join("")}</div>
           <button type="button" class="arrow-link" id="addRef" style="margin-top:6px">${icon("plus", "sm")} Add reference</button><span class="err-msg">References must be full web addresses starting with http.</span></div>
         <div class="foot"><span class="counter" id="edCount">${stripHtml(d.html).length} characters</span><div style="display:flex;gap:8px"><button class="btn quiet sm" data-act="cancelEdit">Cancel</button><button class="btn sm accent" data-act="publish">${icon("check", "sm")} Publish</button></div></div>
-        <p class="meta" style="margin:0">${st.requireApproval ? "New interpretations are reviewed by an editor before everyone can see them. You'll see yours straight away." : "Your interpretation will appear immediately."} No account required.</p>
+        <p class="meta" style="margin:0">${st.requireApproval ? "New interpretations are reviewed by an editor before everyone can see them. You'll see yours straight away." : "Your interpretation will appear immediately."}${REMOTE ? "" : " No account required."}</p>
       </div>`;
   }
 
@@ -185,7 +187,7 @@ const SongPage = (() => {
     m.classList.toggle("open", SP.mode !== "idle");
     m.classList.toggle("idle-hide", SP.mode === "idle");
     m.scrollTop = 0;
-    if (SP.mode === "edit") bindEditor(song);
+    if (SP.mode === "edit" && Account.can()) bindEditor(song);
     paintWords();
   }
 
@@ -265,7 +267,7 @@ const SongPage = (() => {
     const sync = () => { if (ce) SP.draft.html = ce.innerHTML; $("#edCount").textContent = stripHtml(SP.draft.html).length + " characters"; $("#edField").classList.remove("invalid"); };
     ce && ce.addEventListener("input", sync);
     ce && ce.addEventListener("paste", (e) => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData("text/plain"); document.execCommand("insertText", false, t); });
-    $("#edName").addEventListener("input", (e) => { SP.draft.name = e.target.value; e.target.closest(".field").classList.remove("invalid"); });
+    $("#edName")?.addEventListener("input", (e) => { SP.draft.name = e.target.value; e.target.closest(".field").classList.remove("invalid"); });
     $$(".tb [data-cmd]", ed).forEach((b) => b.addEventListener("mousedown", (e) => e.preventDefault()));
     $(".tb", ed).addEventListener("click", (e) => {
       const b = e.target.closest("button"); if (!b) return;
@@ -296,10 +298,11 @@ const SongPage = (() => {
     if (sending) return;
     const song = DB.song(SP.songId), st = DB.s.settings;
     const ce = $("#ce"); if (ce) SP.draft.html = ce.innerHTML;
-    const html = sanitize(SP.draft.html), text = stripHtml(html), name = SP.draft.name.trim();
+    if (!Account.can()) { paintMargin(); Account.open(); return; } /* oturum arada kapanmış */
+    const html = sanitize(SP.draft.html), text = stripHtml(html), name = REMOTE ? REMOTE.member().name : SP.draft.name.trim();
     let ok = true;
     if (text.length < 20) { $("#edField").classList.add("invalid"); ok = false; }
-    if (!st.allowAnonymous && !name) { $("#edName").closest(".field").classList.add("invalid"); ok = false; }
+    if (!REMOTE && !st.allowAnonymous && !name) { $("#edName").closest(".field").classList.add("invalid"); ok = false; }
     const refs = SP.draft.refs.map((x) => x.trim()).filter(Boolean);
     if (refs.some((u) => !/^https?:\/\/\S+\.\S+/.test(u))) { $("#refs").closest(".field").classList.add("invalid"); ok = false; }
     if (!ok) { toast("Please fix the highlighted fields", "err"); return; }
@@ -319,7 +322,7 @@ const SongPage = (() => {
       const cid = REMOTE ? DB.visitorFor(name) : DB.ensureContributor(name).id;
       s.annotations.unshift({ id, songId: song.id, selectedLyric: Lyr.textOf(toks, a, b), startIndex: a, endIndex: b, content, contributorId: cid, votes: 0, createdAt: new Date().toISOString(), status, featured: false, refs, detached: false });
       s.local.mine.push(id);
-      if (name) s.local.name = name;
+      if (name && !REMOTE) s.local.name = name;
     }, { log: [flagged ? "flag" : "annotation", `${flagged ? "Interpretation auto-flagged" : status === "pending" ? "New interpretation submitted" : "New interpretation published"} on “${song.title}”`], render: false });
     if (SP.songId !== song.id) { toast("Submitted. An editor will review it shortly.", "warn"); return; }
     SP.draft = fresh();
@@ -343,11 +346,11 @@ const SongPage = (() => {
     const pre = r.query.quote ? `“${r.query.quote}” ` : "";
     return `<div class="tab-body"><div class="two-col"><div>
       ${Public.secHead("", "Song discussion")}
-      <form class="reply-form" id="threadForm" style="margin-bottom:var(--s5);padding:var(--s4);background:var(--paper-2)">
+      ${!Account.can() ? Account.gate("Sign in to join the discussion.") : `<form class="reply-form" id="threadForm" style="margin-bottom:var(--s5);padding:var(--s4);background:var(--paper-2)">
         <label class="lbl" for="thBody">Start or join the conversation about this song</label>
         <textarea class="inp" id="thBody" rows="3" maxlength="1200" placeholder="Ask a question, share context, or disagree kindly…">${esc(pre)}</textarea>
-        <div class="row"><input class="inp sm" id="thName" maxlength="40" placeholder="Display name (optional)" value="${esc(DB.s.local.name)}"><button class="btn sm" type="submit">Post</button></div>
-      </form>
+        <div class="row">${REMOTE ? "" : `<input class="inp sm" id="thName" maxlength="40" placeholder="Display name (optional)" value="${esc(DB.s.local.name)}">`}<button class="btn sm" type="submit">Post</button></div>
+      </form>`}
       ${threads.length ? threads.map((t) => `<div class="thread">${avatar(t.author)}<div><b style="font-size:14px">${esc(t.author)}</b> <span class="meta">· ${relTime(t.createdAt)}</span><p>${esc(t.body)}</p></div></div>`).join("") : emptyState("No discussion yet", "Questions about this song are welcome.")}
     </div><aside>${Public.secHead("", "Threads on interpretations")}
       ${annThreads.length ? annThreads.map((a) => `<div style="padding:var(--s4) 0;border-bottom:1px solid var(--rule)"><a class="quote-box" style="display:block;font-size:16px" href="#/song/${song.id}?a=${a.id}">${esc(a.selectedLyric)}</a>${DB.repliesOf(a.id).slice(-2).map((rp) => `<div class="reply"><div class="rw">${avatar(rp.author)}<b>${esc(rp.author)}</b>${relTime(rp.createdAt)}</div><p>${esc(rp.body)}</p></div>`).join("")}<a class="arrow-link" href="#/song/${song.id}?a=${a.id}">Open thread (${DB.repliesOf(a.id).length}) ${icon("arrow", "sm")}</a></div>`).join("") : `<p class="muted">No replies on interpretations yet.</p>`}
@@ -374,7 +377,7 @@ const SongPage = (() => {
     const tf = $("#threadForm");
     if (tf) tf.addEventListener("submit", (e) => {
       e.preventDefault();
-      const body = $("#thBody").value.trim(), name = $("#thName").value.trim();
+      const body = $("#thBody").value.trim(), name = $("#thName")?.value.trim() || "";
       if (body.length < 3) { toast("Write a little more before posting", "err"); return; }
       postReply(song, null, body, name).then((ok) => { if (ok && SP.songId === song.id) Router.setQuery({ quote: "" }); });
     });
@@ -382,7 +385,7 @@ const SongPage = (() => {
       const f = e.target.closest(".reply-form[data-ann]"); if (!f) return;
       e.preventDefault();
       const body = f.body.value.trim(); if (body.length < 2) { toast("Reply is empty", "err"); return; }
-      postReply(song, f.dataset.ann, body, f.author.value.trim()).then((ok) => { if (!ok || SP.songId !== song.id) return; if (tab === "lyrics") paintMargin(); else Router.refresh(); });
+      postReply(song, f.dataset.ann, body, f.author?.value.trim() || "").then((ok) => { if (!ok || SP.songId !== song.id) return; if (tab === "lyrics") paintMargin(); else Router.refresh(); });
     };
     if (tab !== "lyrics") return;
     const ly = $("#lyrics");
@@ -438,11 +441,11 @@ const SongPage = (() => {
     if (REMOTE) {
       if (sending) return false;
       sending = true;
-      const author = name || DB.s.settings.defaultName || "Anonymous listener";
+      if (!Account.can()) { Account.open(); return false; }
+      const author = REMOTE.member().name;
       try { await REMOTE.insert("replies", { id: uid("r"), song_id: song.id, annotation_id: annId, author, body }); }
       catch (e) { console.error(e); toast("Could not send your reply. Please try again.", "err"); return false; }
       finally { sending = false; }
-      if (name) { DB.s.local.name = name; DB.save(); }
       toast("Reply submitted. An editor will review it shortly.", "warn");
       return true;
     }
