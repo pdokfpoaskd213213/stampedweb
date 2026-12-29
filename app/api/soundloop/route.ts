@@ -44,11 +44,43 @@ async function album(id: number) {
     title: text(a.title), single: !/^(album|ep)$/i.test(text(a.type)), cover: abs(a.cover),
     date: /^\d{4}-\d{2}-\d{2}/.exec(text(a.releaseDate ?? a.release_date))?.[0] ?? (a.year ? `${a.year}-01-01` : null),
     tracks: (a.tracks as any[]).map((t) => ({
+      id: Number(t.id),
       title: text(t.title), length: text(t.length),
       lyrics: text(t.lyrics?.text ?? t.lyrics),
       guests: (t.features ?? []).map((f: any) => text(f.name)).filter(Boolean) as string[],
     })),
   };
+}
+
+/* Şarkı sayfası: bilgiler paylaşım etiketlerinden, söz ve konuklar yayının kaydından okunur. */
+async function song(id: number, link: string) {
+  const html = await fetch(link, { headers: UA, cache: "no-store" }).then((r) => (r.ok ? r.text() : ""), () => "");
+  const meta: Record<string, string> = {};
+  for (const [tag] of html.matchAll(/<meta\s[^>]*>/gi)) {
+    const key = tag.match(/(?:property|name)="([^"]*)"/i)?.[1];
+    const value = tag.match(/content="([^"]*)"/i)?.[1];
+    if (key && value) meta[key] = value.replace(/&quot;/g, '"').replace(/&#0?39;|&#x27;/g, "'").replace(/&amp;/g, "&");
+  }
+  const heading = meta["og:title"] ?? "";
+  const cut = heading.lastIndexOf(" — ");
+  if (cut < 0) return null;
+  const title = heading.slice(0, cut).replace(/\s*🅴\s*$/u, "").trim();
+  const name = heading.slice(cut + 3).trim();
+  const idIn = (v = "") => Number(v.match(/-(\d+)\/?$/)?.[1]) || 0;
+  const [albumId, artistId] = [idIn(meta["music:album"]), idIn(meta["music:musician"])];
+  const who = artistId ? await artist(artistId, meta["music:musician"]) : null;
+  const release = albumId ? await album(albumId) : null;
+  const track = release?.tracks.find((t) => t.id === id);
+  const seconds = Number(meta["music:duration"]) || 0;
+  const year = (meta["og:description"] ?? "").match(/\b(19|20)\d{2}\b/)?.[0];
+  const found = {
+    artist: name, artistId,
+    title: release?.title ?? title, single: release?.single ?? true,
+    cover: release?.cover || abs(meta["og:image"]),
+    date: release?.date ?? (year ? `${year}-01-01` : null),
+    tracks: [track ?? { id, title, length: seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : "", lyrics: "", guests: [] as string[] }],
+  };
+  return { artist: who?.info ?? { name, photo: "", bio: "" }, albums: [found] };
 }
 
 export async function GET(req: Request) {
@@ -58,9 +90,14 @@ export async function GET(req: Request) {
   const kind = mode === "profile" || mode === "all" ? "artist" : "album";
   let link: URL;
   try { link = new URL((q.get("url") ?? "").trim()); } catch { return fail("Geçerli bir link yapıştır."); }
-  const id = Number(link.pathname.match(new RegExp(`^/${kind}/(?:[^/]*-)?(\\d+)/?$`))?.[1]);
+  const idOf = (type: string) => Number(link.pathname.match(new RegExp(`^/${type}/(?:[^/]*-)?(\\d+)/?$`))?.[1]);
+  if (mode === "song" && link.protocol === "https:" && link.hostname === "soundloop.app" && idOf("song")) {
+    const found = await song(idOf("song"), link.href);
+    return found ? NextResponse.json(found) : fail("SoundLoop'tan şarkı bilgisi alınamadı.", 502);
+  }
+  const id = idOf(kind);
   if (link.protocol !== "https:" || link.hostname !== "soundloop.app" || !id)
-    return fail(`Bu seçenek için https://soundloop.app/${kind}/… linki gerekiyor.`);
+    return fail(`Bu seçenek için https://soundloop.app/${mode === "song" ? "song" : kind}/… linki gerekiyor.`);
 
   if (kind === "album") {
     const found = await album(id);

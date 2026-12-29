@@ -1,7 +1,7 @@
 "use strict";
 /* SOUNDLOOP · #/admin/soundloop: linkten veri çek, önizle, siteye ekle */
 const Soundloop = (() => {
-  const MODES = [["profile", "Sanatçı profili", "artist"], ["album", "Albüm", "album"], ["song", "Şarkı", "album"], ["all", "Tüm diskografi", "artist"]];
+  const MODES = [["profile", "Sanatçı profili", "artist"], ["album", "Albüm", "album"], ["song", "Şarkı", "song"], ["all", "Tüm diskografi", "artist"]];
   let mode = "profile", url = "", data = null, busy = false, error = "", status = "draft";
   const key = (s) => String(s).toLocaleLowerCase("tr").replace(/ı/g, "i").normalize("NFKD").replace(/[^\p{L}\p{N}]+/gu, "");
   const slugOf = (s) => String(s).toLocaleLowerCase("tr").replace(/ı/g, "i").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
@@ -18,7 +18,7 @@ const Soundloop = (() => {
   const render = () => `<div class="sl">
     <div class="adm-actions sl-modes">${MODES.map(([k, l]) => `<button class="chip${k === mode ? " on" : ""}" data-act="slMode" data-k="${k}">${l}</button>`).join("")}</div>
     <form id="slForm" class="adm-bar"><input class="inp" id="slUrl" type="url" value="${esc(url)}" aria-label="SoundLoop linki" placeholder="https://soundloop.app/${MODES.find((m) => m[0] === mode)[2]}/…"><button class="btn" type="submit"${busy ? " disabled" : ""}>${busy ? "Bekle…" : "Çek"}</button></form>
-    ${mode === "song" ? `<p class="meta">Şarkının bulunduğu yayının linkini yapıştır, sonra istediğin şarkıları seç.</p>` : ""}
+    ${mode === "song" ? `<p class="meta">Şarkı linkini yapıştır. Albüm linki de olur, o zaman istediğin şarkıları seçersin.</p>` : ""}
     ${error ? `<p class="adm-err">${esc(error)}</p>` : ""}${data ? preview() : ""}</div>`;
 
   async function pull() {
