@@ -989,3 +989,6 @@ select.inp{appearance:none;-webkit-appearance:none;padding-right:32px;background
 .pf-settings .pf-err{margin:0;font-size:13px;color:var(--err)}
 .pf-settings .pf-err:empty{display:none}
 .pf-actions{display:flex;flex-wrap:wrap;gap:8px}
+.pf-danger{display:flex;flex-direction:column;gap:14px;border-top:1px solid var(--rule);padding-top:var(--s6)}
+.pf-danger p{margin:0;color:var(--ink-2);font-size:14px}
+.pf-danger .pf-err{color:var(--err)}

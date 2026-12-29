@@ -69,6 +69,11 @@ const REMOTE = (() => {
     async saveProfile(avatarUrl, about) {
       await call("/rest/v1/rpc/save_profile", { method: "POST", body: { p_avatar: avatarUrl, p_about: about }, token: await token(false) });
     },
+    async deleteProfile() {
+      const gone = await call("/rest/v1/rpc/delete_profile", { method: "POST", body: {}, token: await token(false) });
+      if (gone) await this.signOut();
+      return gone;
+    },
     async changeUsername(name) {
       await call("/rest/v1/rpc/change_username", { method: "POST", body: { p_name: name }, token: await token(false) });
     },

@@ -84,7 +84,13 @@ const Profile = (() => {
           <span class="hint">${p.nameChanged ? "Değiştirme hakkını kullandın." : "Yalnızca bir kez değiştirebilirsin. Giriş yaparken yazdığın ad aynı kalır."}</span></div>
         <p class="pf-err" role="alert"></p>
         ${p.nameChanged ? "" : `<div class="pf-actions"><button class="btn" type="submit">Adı değiştir</button></div>`}
-      </form></div>`;
+      </form>
+      <section class="pf-danger">
+        <h2 class="h3">Profili sil</h2>
+        <p>Fotoğrafın, hakkımda yazın, özel adın, oyların ve bu cihazdaki kaydedilenler silinir. Yorumların ve giriş hesabın kalır.</p>
+        <p class="pf-err" role="alert"></p>
+        <div class="pf-actions"><button class="btn quiet" type="button" data-act="deleteProfile">Profilimi sil</button></div>
+      </section></div>`;
   }
 
   async function refresh(message) {
@@ -133,6 +139,23 @@ const Profile = (() => {
   Actions.removePhoto = (btn) => {
     const p = REMOTE.member().profile;
     save(btn.closest("form"), "", p.about, "Fotoğraf kaldırıldı");
+  };
+
+  Actions.deleteProfile = async (btn) => {
+    const ok = await confirmDialog({ title: "Profilin silinsin mi?", text: "Bu işlem geri alınamaz. Ad değiştirme hakkını kullandıysan geri gelmez.", confirm: "Sil", danger: true });
+    if (!ok) return;
+    const err = btn.closest("section").querySelector(".pf-err");
+    btn.disabled = true;
+    err.textContent = "";
+    try {
+      const gone = await REMOTE.deleteProfile();
+      try { localStorage.removeItem("stamped.local.v1"); } catch (e) {}
+      if (gone) location.hash = "#/home";
+      refresh("Profil silindi");
+    } catch (e) {
+      err.textContent = "Silinemedi. Tekrar dene.";
+      btn.disabled = false;
+    }
   };
 
   function render(r) {
