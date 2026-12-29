@@ -9,6 +9,9 @@ const fail = (error: string, status = 400) => NextResponse.json({ error }, { sta
 const abs = (v: unknown) => (typeof v === "string" && v ? new URL(v, SITE).href : "");
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
 
+/* "[00:04.76]satır" biçimindeki zaman damgalarını atar; panel köşeli parantezi bölüm başlığı sayıyor */
+const plain = (v: unknown) => text(v).replace(/\r/g, "").replace(/^(?:\[\d{1,3}:\d{2}(?:[.:]\d{1,3})?\][ \t]*)+/gm, "").replace(/^\[[a-z]{2,6}:.*\]$/gim, "").trim();
+
 async function api(path: string): Promise<any> {
   try {
     const res = await fetch(`${API}/${path}`, { headers: { Accept: "application/json", ...UA }, cache: "no-store" });
@@ -46,7 +49,7 @@ async function album(id: number) {
     tracks: (a.tracks as any[]).map((t) => ({
       id: Number(t.id),
       title: text(t.title), length: text(t.length),
-      lyrics: text(t.lyrics?.text ?? t.lyrics),
+      lyrics: plain(t.lyrics),
       guests: (t.features ?? []).map((f: any) => text(f.name)).filter(Boolean) as string[],
     })),
   };
