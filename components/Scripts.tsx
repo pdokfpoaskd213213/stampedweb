@@ -21,6 +21,7 @@ const FILES = [
   "/js/09e-site.js",
   "/js/09f-notes.js",
   "/js/09g-watch.js",
+  "/js/09h-soundloop.js",
   "/js/12-boot.js"
 ];
 

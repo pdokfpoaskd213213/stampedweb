@@ -1124,3 +1124,11 @@ select.inp{appearance:none;-webkit-appearance:none;padding-right:32px;background
 .se.live{grid-template-columns:minmax(0,1fr) 280px}
 .se.live .se-preview{order:-1}
 @media (max-width:900px){.se.live{grid-template-columns:minmax(0,1fr)}}
+
+/* soundloop */
+.sl{max-width:640px}
+.sl-modes{flex-wrap:wrap}
+.sl-card{display:flex;gap:14px;align-items:flex-start;margin-bottom:10px;padding:14px;border:1px solid var(--rule);border-radius:var(--radius);background:var(--card)}
+.sl-card>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.sl-card img{width:72px;height:72px;object-fit:cover;border-radius:8px}
+.sl-card img.sl-pp{border-radius:50%}

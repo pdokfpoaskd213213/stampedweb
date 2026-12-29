@@ -217,10 +217,10 @@ const Admin = (() => {
   function render(r) {
     const isMod = REMOTE.member().role === "moderator"; /* moderatör yalnızca onay kuyruğunu görür */
     const section = isMod ? "queue" : r.path[1];
-    const kind = KINDS[section] || ["queue", "videos", "preview", "home", "menu", "settings", "plan", "notes", "accounts", "characters"].includes(section) ? section : "", K = KINDS[kind];
+    const kind = KINDS[section] || ["queue", "soundloop", "videos", "preview", "home", "menu", "settings", "plan", "notes", "accounts", "characters"].includes(section) ? section : "", K = KINDS[kind];
     const groups = isMod ? [["", [["queue", "Onay", waiting()]]]] : [
       ["", [["", "Genel bakış"], ["queue", "Onay", waiting()]]],
-      ["İçerik", [...Object.entries(KINDS).map(([k, v]) => [k, v.label]), ["videos", "Videolar"]]],
+      ["İçerik", [...Object.entries(KINDS).map(([k, v]) => [k, v.label]), ["videos", "Videolar"], ["soundloop", "Soundloop"]]],
       ["Site", [["preview", "Önizleme"], ["home", "Ana sayfa"], ["menu", "Menü"], ["settings", "Ayarlar"]]],
       ["Ekip", [["plan", "Plan"], ["notes", "Notlar"], ["accounts", "Hesaplar"], ["characters", "Karakterler"]]]];
     const link = ([k, l, c]) => `<a href="#/admin${k ? "/" + k : ""}"${kind === k ? ' class="on" aria-current="page"' : ""}>${l}${c ? `<span class="c">${c}</span>` : ""}</a>`;
@@ -233,7 +233,7 @@ const Admin = (() => {
       <nav class="adm-nav" aria-label="Yönetim bölümleri">${groups.map(([title, list]) => `<div>${title ? `<span>${title}</span>` : ""}${list.map(link).join("")}</div>`).join("")}</nav>
       <div class="adm-main"><h2 class="adm-title">${current ? current[1] : ""}</h2>
       ${K ? `<div class="adm-bar"><input class="inp" id="admSearch" type="search" aria-label="${K.label} içinde ara" placeholder="Search"><button class="btn" data-act="admEdit" data-kind="${kind}">Yeni ${K.one} ekle</button></div>
-        ${DB.s[kind].length ? `<ul class="adm-list">${byName(DB.s[kind], kind === "artists" || kind === "genres" ? "name" : "title").map((x) => row(kind, x)).join("")}</ul>` : emptyState("Henüz kayıt yok", "İlk kaydı yukarıdaki düğmeyle ekle.")}` : kind === "queue" ? queue(FILTERS[r.path[2]] ? r.path[2] : "") : ["videos", "preview", "home", "menu", "settings"].includes(kind) ? SiteEditor.render(kind) : kind === "plan" || kind === "notes" ? AdminNotes.render(kind === "plan" ? "plan" : "note") : kind ? peopleView(r.path) : overview()}</div></div></div>`;
+        ${DB.s[kind].length ? `<ul class="adm-list">${byName(DB.s[kind], kind === "artists" || kind === "genres" ? "name" : "title").map((x) => row(kind, x)).join("")}</ul>` : emptyState("Henüz kayıt yok", "İlk kaydı yukarıdaki düğmeyle ekle.")}` : kind === "queue" ? queue(FILTERS[r.path[2]] ? r.path[2] : "") : ["videos", "preview", "home", "menu", "settings"].includes(kind) ? SiteEditor.render(kind) : kind === "soundloop" ? Soundloop.render() : kind === "plan" || kind === "notes" ? AdminNotes.render(kind === "plan" ? "plan" : "note") : kind ? peopleView(r.path) : overview()}</div></div></div>`;
   }
 
   document.addEventListener("input", (e) => {

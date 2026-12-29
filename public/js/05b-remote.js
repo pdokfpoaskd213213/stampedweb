@@ -73,6 +73,7 @@ const REMOTE = (() => {
   return {
     /* anonim oturumun e-postası yoktur; hesap sayılmaz */
     member: () => (session && session.email ? { name: session.name || "Admin", email: session.email, profile, role } : null),
+    token: () => token(false),
     async rpc(fn, body = {}) {
       return call("/rest/v1/rpc/" + fn, { method: "POST", body, token: await token(false) });
     },
