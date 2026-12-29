@@ -105,7 +105,7 @@ const SongPage = (() => {
         ${mine ? `<span class="tag" style="margin-left:auto">Yours</span>` : ""}
       </div>
       ${open ? `<div class="replies">${reps.map((rp) => `<div class="reply"><div class="rw">${avatar(rp.author)}<b>${esc(rp.author)}</b>${relTime(rp.createdAt)}</div><p>${esc(rp.body)}</p></div>`).join("")}
-        ${a.status !== "approved" ? "" : !Account.can() ? Account.gate("Sign in to reply.") : `<form class="reply-form" data-ann="${a.id}"><textarea class="inp" name="body" rows="2" placeholder="Add to the discussion…" required maxlength="800"></textarea><div class="row">${REMOTE ? "" : `<input class="inp sm" name="author" placeholder="Display name (optional)" value="${esc(DB.s.local.name)}" maxlength="40">`}<button class="btn sm" type="submit">Reply</button></div></form>`}</div>` : ""}
+        ${a.status !== "approved" ? "" : !Account.can() ? Account.gate() : `<form class="reply-form" data-ann="${a.id}"><textarea class="inp" name="body" rows="2" placeholder="Add to the discussion…" required maxlength="800"></textarea><div class="row">${REMOTE ? "" : `<input class="inp sm" name="author" placeholder="Display name (optional)" value="${esc(DB.s.local.name)}" maxlength="40">`}<button class="btn sm" type="submit">Reply</button></div></form>`}</div>` : ""}
     </div>`;
   }
 
@@ -142,7 +142,7 @@ const SongPage = (() => {
     const existing = overlapping(song, a, b).filter((x) => x.status === "approved").length;
     const st = DB.s.settings;
     if (!Account.can()) return `<div class="mp-head"><span class="kicker red">Add a meaning</span><button class="icon-btn" data-act="cancelEdit" aria-label="Cancel">${icon("x")}</button></div>
-      <div class="quote-box sel" style="margin-bottom:16px">${esc(Lyr.textOf(toks, a, b))}</div>${Account.gate("Sign in to write an interpretation.")}`;
+      <div class="quote-box sel" style="margin-bottom:16px">${esc(Lyr.textOf(toks, a, b))}</div>${Account.gate()}`;
     return `<div class="mp-head"><span class="kicker red">Add a meaning</span><button class="icon-btn" data-act="cancelEdit" aria-label="Cancel">${icon("x")}</button></div>
       <div class="editor" id="editor">
         <div><div class="lbl" style="margin-bottom:6px">Selected lyric</div><div class="quote-box sel">${esc(Lyr.textOf(toks, a, b))}</div>
@@ -167,7 +167,7 @@ const SongPage = (() => {
           <div id="refs" style="display:flex;flex-direction:column;gap:6px">${d.refs.map((u, i) => `<div class="ref-row"><input class="inp sm" data-ref="${i}" value="${esc(u)}" placeholder="https://source.example/interview"><button type="button" class="btn quiet sm" data-delref="${i}" aria-label="Remove reference">${icon("x", "sm")}</button></div>`).join("")}</div>
           <button type="button" class="arrow-link" id="addRef" style="margin-top:6px">${icon("plus", "sm")} Add reference</button><span class="err-msg">References must be full web addresses starting with http.</span></div>
         <div class="foot"><span class="counter" id="edCount">${stripHtml(d.html).length} characters</span><div style="display:flex;gap:8px"><button class="btn quiet sm" data-act="cancelEdit">Cancel</button><button class="btn sm accent" data-act="publish">${icon("check", "sm")} Publish</button></div></div>
-        <p class="meta" style="margin:0">${st.requireApproval ? "New interpretations are reviewed by an editor before everyone can see them. You'll see yours straight away." : "Your interpretation will appear immediately."}${REMOTE ? "" : " No account required."}</p>
+        ${REMOTE ? "" : `<p class="meta" style="margin:0">${st.requireApproval ? "New interpretations are reviewed by an editor before everyone can see them. You'll see yours straight away." : "Your interpretation will appear immediately."} No account required.</p>`}
       </div>`;
   }
 
@@ -308,8 +308,8 @@ const SongPage = (() => {
     if (!ok) { toast("Please fix the highlighted fields", "err"); return; }
     const toks = Lyr.tokens(song);
     const [a, b] = SP.sel;
-    const flagged = DB.autoFlag(text + " " + refs.join(" "));
-    const status = flagged ? "flagged" : st.requireApproval ? "pending" : "approved";
+    const flagged = !REMOTE && DB.autoFlag(text + " " + refs.join(" "));
+    const status = REMOTE ? "approved" : flagged ? "flagged" : st.requireApproval ? "pending" : "approved"; /* veritabanında şimdilik yalnızca admin yazar */
     const id = uid("a");
     const content = /^<(p|blockquote)/.test(html) ? html : `<p>${html}</p>`;
     if (REMOTE) {
@@ -324,7 +324,7 @@ const SongPage = (() => {
       s.local.mine.push(id);
       if (name && !REMOTE) s.local.name = name;
     }, { log: [flagged ? "flag" : "annotation", `${flagged ? "Interpretation auto-flagged" : status === "pending" ? "New interpretation submitted" : "New interpretation published"} on “${song.title}”`], render: false });
-    if (SP.songId !== song.id) { toast("Submitted. An editor will review it shortly.", "warn"); return; }
+    if (SP.songId !== song.id) { toast("Interpretation published"); return; }
     SP.draft = fresh();
     SP.sel = null; SP.mode = "read";
     SP.read = { ids: DB.annsOf(song.id).filter((x) => x.startIndex === a && x.endIndex === b).map((x) => x.id), range: [a, b] };
@@ -346,7 +346,7 @@ const SongPage = (() => {
     const pre = r.query.quote ? `“${r.query.quote}” ` : "";
     return `<div class="tab-body"><div class="two-col"><div>
       ${Public.secHead("", "Song discussion")}
-      ${!Account.can() ? Account.gate("Sign in to join the discussion.") : `<form class="reply-form" id="threadForm" style="margin-bottom:var(--s5);padding:var(--s4);background:var(--paper-2)">
+      ${!Account.can() ? Account.gate() : `<form class="reply-form" id="threadForm" style="margin-bottom:var(--s5);padding:var(--s4);background:var(--paper-2)">
         <label class="lbl" for="thBody">Start or join the conversation about this song</label>
         <textarea class="inp" id="thBody" rows="3" maxlength="1200" placeholder="Ask a question, share context, or disagree kindly…">${esc(pre)}</textarea>
         <div class="row">${REMOTE ? "" : `<input class="inp sm" id="thName" maxlength="40" placeholder="Display name (optional)" value="${esc(DB.s.local.name)}">`}<button class="btn sm" type="submit">Post</button></div>
@@ -443,10 +443,12 @@ const SongPage = (() => {
       sending = true;
       if (!Account.can()) { Account.open(); return false; }
       const author = REMOTE.member().name;
-      try { await REMOTE.insert("replies", { id: uid("r"), song_id: song.id, annotation_id: annId, author, body }); }
+      const id = uid("r");
+      try { await REMOTE.insert("replies", { id, song_id: song.id, annotation_id: annId, author, body }); }
       catch (e) { console.error(e); toast("Could not send your reply. Please try again.", "err"); return false; }
       finally { sending = false; }
-      toast("Reply submitted. An editor will review it shortly.", "warn");
+      commit((s) => s.replies.push({ id, songId: song.id, annotationId: annId, author, body, createdAt: new Date().toISOString(), votes: 0, status: "visible" }), { render: false });
+      toast("Reply posted");
       return true;
     }
     const flagged = DB.autoFlag(body);

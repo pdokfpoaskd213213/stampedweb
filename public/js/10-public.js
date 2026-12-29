@@ -40,7 +40,7 @@ const Public = (() => {
             <div><h4>Contribute</h4><a href="#" data-act="contribute">Add a meaning</a><a href="#/meanings?view=recent">Recent interpretations</a><a href="#/community">Top contributors</a><a href="#/saved">Saved songs</a></div>
             <div><h4>Platform</h4><a href="#/albums">All albums</a><a href="#/search?q=">Search</a></div>
           </div>
-          <div class="base"><span>All artists, songs and lyrics shown are fictional demonstration content.</span><span>${REMOTE ? "Vote without an account · Sign in to write" : "No account needed · Contributions are saved in this browser"}</span></div>
+          <div class="base"><span>All artists, songs and lyrics shown are fictional demonstration content.</span><span>${REMOTE ? "Vote without an account · Posting opens with GTA World sign-in" : "No account needed · Contributions are saved in this browser"}</span></div>
         </div>
       </footer>
     </div>`;
@@ -586,7 +586,7 @@ const Public = (() => {
             ${secHead("03", "Most active")}
             <div class="leader">${leaders.map((x, i) => `<a href="#/meanings?contributor=${x.c.id}&view=recent"><span class="rk">${i + 1}</span>${avatar(x.c.name, x.c.color, "lg")}<span style="min-width:0"><b>${esc(x.c.name)}</b><span>${esc(x.c.role)} · ${x.count} meanings · ${x.replies} replies</span></span><span class="sc"><b>${fmtNum(x.votes)}</b><br>votes</span></a>`).join("")}</div>
             <div style="margin-top:var(--s7)">${secHead("04", "Recently discussed")}${discussed.map(([sid, o]) => { const s = DB.song(sid); return `<a class="recent-row" href="#/song/${s.id}/discussions">${songArt(s)}<span style="min-width:0"><b>${esc(s.title)}</b><span>${esc(DB.artist(s.artistId).name)} · ${o.n} replies</span></span><span class="mono muted">${relTime(o.last)}</span></a>`; }).join("")}</div>
-            <div style="margin-top:var(--s7);padding:var(--s5);background:var(--paper-2)"><div class="h3">How contributing works</div><p style="font-size:14px;color:var(--ink-2)">Pick any song, select the words you want to explain, and write. ${REMOTE ? "You'll need an account to post; voting doesn't need one." : "No sign-up. Add a display name if you'd like credit."}${DB.s.settings.requireApproval ? " New interpretations are reviewed by an editor before they appear for everyone." : ""}</p><button class="btn sm" data-act="contribute">${icon("plus", "sm")} Add a meaning</button></div>
+            <div style="margin-top:var(--s7);padding:var(--s5);background:var(--paper-2)"><div class="h3">How contributing works</div><p style="font-size:14px;color:var(--ink-2)">Pick any song, select the words you want to explain, and write. ${REMOTE ? "Posting opens with GTA World sign-in; voting doesn't need an account." : "No sign-up. Add a display name if you'd like credit."}${DB.s.settings.requireApproval ? " New interpretations are reviewed by an editor before they appear for everyone." : ""}</p><button class="btn sm" data-act="contribute">${icon("plus", "sm")} Add a meaning</button></div>
           </aside>
         </div>
       </div>`;
@@ -639,14 +639,15 @@ const Public = (() => {
     const acc = $("#accountBtn");
     if (acc) {
       const me = REMOTE.member();
-      acc.innerHTML = me ? avatar(me.name) : icon("user");
-      acc.setAttribute("aria-label", me ? "Account: " + me.name : "Sign in");
+      acc.style.display = me ? "" : "none";
+      acc.innerHTML = me ? avatar(me.name) : "";
+      acc.setAttribute("aria-label", me ? "Account: " + me.name : "Account");
     }
     const st = DB.s.settings;
     const pages = {
       home: [home, null, "Home"], discover: [discover, mountDiscover, "Discover"], artists: [artists, mountArtists, "Artists"], artist: [artistPage, null, "Artist"],
       albums: [albums, mountAlbums, "Albums"], album: [albumPage, null, "Album"], songs: [songsPage, mountSongs, "Songs"], song: [SongPage.render, SongPage.mount, "Song"],
-      meanings: [meanings, mountMeanings, "Lyrics & Meanings"], community: [community, null, "Community"], search: [searchPage, mountSearchPage, "Search"], saved: [savedPage, null, "Saved"]
+      meanings: [meanings, mountMeanings, "Lyrics & Meanings"], community: [community, null, "Community"], search: [searchPage, mountSearchPage, "Search"], saved: [savedPage, null, "Saved"], admin: [home, () => Account.adminEntry(), "Home"]
     };
     const [fn, mount, title] = pages[p0] || [() => notFound(), null, "Not found"];
     const main = $("#main");

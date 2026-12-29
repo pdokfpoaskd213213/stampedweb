@@ -26,7 +26,7 @@ const REMOTE = (() => {
 
   function keep(d) {
     const u = d.user || {};
-    session = { access: d.access_token, refresh: d.refresh_token, expires: Date.now() + (d.expires_in || 3600) * 1000, email: u.email || "", name: (u.user_metadata && u.user_metadata.display_name) || "" };
+    session = { access: d.access_token, refresh: d.refresh_token, expires: Date.now() + (d.expires_in || 3600) * 1000, email: u.email || "", name: (u.user_metadata && u.user_metadata.display_name) || "Admin" };
     try { localStorage.setItem(SKEY, JSON.stringify(session)); } catch (e) {}
     return session.access;
   }
@@ -49,6 +49,9 @@ const REMOTE = (() => {
     return pending.then((t) => (t || !create ? t : token(true)));
   }
 
+  /* şimdilik tek hesap admin; başka bir hesapla oturum açılmaz */
+  const isAdmin = async (tk) => (await call("/rest/v1/admins?select=user_id", { token: tk })).length > 0;
+
   const camel = (row) => Object.fromEntries(Object.entries(row).map(([k, v]) => [k.replace(/_(\w)/g, (_, c) => c.toUpperCase()), v]));
 
   async function all(table, select, order, tk) {
@@ -62,14 +65,10 @@ const REMOTE = (() => {
 
   return {
     /* anonim oturumun e-postası yoktur; hesap sayılmaz */
-    member: () => (session && session.email ? { name: session.name || "Member", email: session.email } : null),
-    async signUp(name, email, password) {
-      const d = await call("/auth/v1/signup", { method: "POST", body: { email, password, data: { display_name: name } } });
-      if (!d.access_token) { const e = new Error("confirm"); e.code = "confirm_email"; throw e; }
-      keep(d);
-    },
+    member: () => (session && session.email ? { name: session.name || "Admin", email: session.email } : null),
     async signIn(email, password) {
-      keep(await call("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } }));
+      const tk = keep(await call("/auth/v1/token?grant_type=password", { method: "POST", body: { email, password } }));
+      if (!(await isAdmin(tk))) { await this.signOut(); const e = new Error("not admin"); e.code = "not_admin"; throw e; }
     },
     async signOut() {
       const tk = session && session.access;
@@ -79,7 +78,10 @@ const REMOTE = (() => {
     },
     async load() {
       let tk = null;
-      try { tk = await token(false); } catch (e) { /* okuma oturumsuz da çalışır */ }
+      try {
+        tk = await token(false);
+        if (tk && this.member() && !(await isAdmin(tk))) { await this.signOut(); tk = null; }
+      } catch (e) { /* okuma oturumsuz da çalışır */ }
       const [genres, contributors, artists, albums, songs, annotations, replies, collections, content, votes, mine] = await Promise.all([
         all("genres", "*", "name", tk),
         all("contributors", "*", "id", tk),

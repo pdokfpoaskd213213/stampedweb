@@ -959,6 +959,5 @@ select.inp{appearance:none;-webkit-appearance:none;padding-right:32px;background
 .auth-form .auth-err{margin:0;font-size:13px;color:var(--err)}
 .auth-form .auth-err:empty{display:none}
 .auth-form .btn{justify-content:center}
-.auth-swap{margin:0;text-align:center}
 .signin-gate{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 14px;border:1px solid var(--rule)}
 .signin-gate p{margin:0;font-size:14px;color:var(--ink-2)}
