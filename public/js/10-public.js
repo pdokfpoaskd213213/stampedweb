@@ -276,7 +276,7 @@ const Public = (() => {
     return chosen.length ? chosen : topSongs(songs).slice(0, 3).map((x) => ({ x }));
   };
   HOME_SECTIONS.trending = (hp, songs) => `<section class="wrap charts"><h2>Çok okunanlar</h2><div class="tabs"><button class="chip on" data-act="chartTab" data-k="songs">Şarkılar</button><button class="chip" data-act="chartTab" data-k="artists">Sanatçılar</button></div><div id="chart">${chartRows("songs")}</div><p><a class="btn quiet" href="#/songs?sort=popular">Tüm şarkılara göz at</a></p></section>
-    <section class="band"><div class="wrap"><h2>İzle</h2><div class="vids">${videoList(hp, songs).map(({ x, url }) => `<a href="${url ? esc(url) : "#/song/" + x.id}"${url ? ' target="_blank" rel="noopener"' : ""}>${songArt(x)}<b>${esc(x.title)}, dize dize</b><div>${who(x)}</div></a>`).join("")}</div></div></section>`;
+    <section class="band"><div class="wrap"><h2>İzle</h2><div class="vids">${Watch.list(hp).length ? Watch.list(hp).map(Watch.card).join("") : videoList(hp, songs).map(({ x, url }) => `<a href="${url ? esc(url) : "#/song/" + x.id}"${url ? ' target="_blank" rel="noopener"' : ""}>${songArt(x)}<b>${esc(x.title)}, dize dize</b><div>${who(x)}</div></a>`).join("")}</div></div></section>`;
 
   /* =========================================================
      DISCOVER
@@ -659,6 +659,7 @@ const Public = (() => {
     const main = $("#main");
     main.innerHTML = `<div class="${keepScroll ? "" : "page-enter"}">${fn(r)}</div>`;
     mount && mount(r);
+    LiveEdit.apply();
     let t = title;
     if (p0 === "song" && DB.song(r.path[1])) t = DB.song(r.path[1]).title + " — " + DB.artist(DB.song(r.path[1]).artistId)?.name;
     if (p0 === "artist" && DB.artist(r.path[1])) t = DB.artist(r.path[1]).name;

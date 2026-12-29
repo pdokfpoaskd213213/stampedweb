@@ -40,10 +40,6 @@ const SiteEditor = (() => {
     return block("Kapak", `<select class="inp sm" data-se="homepage.hero.type" aria-label="Kapak türü">${[["song", "Şarkı"], ["album", "Albüm"], ["artist", "Sanatçı"]].map(([k, l]) => `<option value="${k}"${k === type ? " selected" : ""}>${l}</option>`).join("")}</select>
         <select class="inp sm" data-se="homepage.hero.id" aria-label="Kapakta görünecek">${options(SOURCES[type](), hero.id, "Otomatik (en popüler şarkı)")}</select>`)
       + block("Bölümler", `<ul class="adm-list">${hp.sections.map((s, i) => `<li class="se-row"><span>${SECTIONS[s.key] || esc(s.label)}</span>${shown("homepage.sections", i, s.visible)}${moves("homepage.sections", i)}</li>`).join("")}</ul>`)
-      + block("İzle", `<p class="meta">Boş bırakırsan en popüler 3 şarkı görünür. YouTube adresi yazarsan karta tıklayınca video açılır.</p>
-        <ul class="adm-list">${hp.videos.map((v, i) => `<li class="se-row se-wrap"><span>${esc(DB.song(v.songId) ? songName(DB.song(v.songId)) : "Silinmiş şarkı")}</span>${moves("homepage.videos", i)}${remove("homepage.videos", i)}
-          <input class="inp sm" type="url" data-se="homepage.videos.${i}.url" value="${esc(v.url || "")}" placeholder="https://youtube.com/…" aria-label="Video adresi"></li>`).join("")}</ul>
-        <select class="inp sm" data-add="videos" aria-label="İzle bölümüne şarkı ekle">${options(SOURCES.song(), "", "Şarkı ekle…")}</select>`)
       + picks("artistIds", "artist", "Popüler sanatçılar") + picks("songIds", "song", "Editörün seçtikleri")
       + picks("albumIds", "album", "Raftakiler") + picks("annotationIds", "annotation", "Topluluktan öne çıkanlar");
   }
@@ -70,19 +66,51 @@ const SiteEditor = (() => {
     return `<div class="field"><label for="${id}">${label}</label>${input}${hint ? `<span class="hint">${hint}</span>` : ""}</div>`;
   }
   const settingsForm = () => Object.entries(SETTINGS).map(([title, list]) => block(title, `<div class="adm-form">${list.map(field).join("")}</div>`)).join("");
-  const form = () => ({ menu: menuForm, settings: settingsForm }[view] || homeForm)();
+  const form = () => ({ menu: menuForm, settings: settingsForm, videos: videoForm, preview: liveForm }[view] || homeForm)();
+
+  /* videolar */
+  const videoForm = () => block("İzle videoları", `<p class="meta">YouTube veya Streamable bağlantısı yapıştır. Sıra, ana sayfadaki sıradır.</p>${draft.homepage.videos.map((v, i) => `<div class="se-block adm-form">
+      ${[["title", "Başlık"], ["url", "Video bağlantısı"], ["image", "Kapak görseli (isteğe bağlı)"]].map(([k, l]) => `<div class="field"><label for="v${k}${i}">${l}</label><input class="inp" id="v${k}${i}" type="${k === "title" ? "text" : "url"}" data-se="homepage.videos.${i}.${k}" value="${esc(v[k] || "")}"></div>`).join("")}
+      <select class="inp" data-se="homepage.videos.${i}.category" aria-label="Tür">${["Interview", "Lyrics & Meanings"].map((c) => `<option${c === v.category ? " selected" : ""}>${c}</option>`).join("")}</select>
+      ${v.url && !Watch.parse(v.url) ? `<p class="adm-err">Bu bağlantı YouTube ya da Streamable değil, sitede görünmez.</p>` : ""}
+      <div class="adm-actions">${moves("homepage.videos", i)}${remove("homepage.videos", i)}</div></div>`).join("")}<button class="btn" data-act="seVideo">Video ekle</button>`);
+
+  /* önizlemede seçilen öğe */
+  let picked = null;
+  function liveForm() {
+    if (!picked) return block("Düzenle", `<p class="meta">Tek tıkla yazıyı ya da bağlantıyı seç. Çift tık bağlantıya gider. Çerçeve çıkan yerler düzenlenebilir.</p>`);
+    const v = draft.homepage.edits?.[picked.key] || {};
+    return block("Düzenle", `<div class="adm-form"><div class="field"><label for="leText">Yazı</label><textarea class="inp" id="leText" rows="3" data-live="text">${esc(v.text ?? picked.text)}</textarea></div>
+      ${picked.href === null ? "" : `<div class="field"><label for="leHref">Bağlantı</label><input class="inp" id="leHref" data-live="href" value="${esc(v.href ?? picked.href)}"><span class="hint">#/ ya da https:// ile başlar.</span></div>`}
+      <button class="btn quiet sm" data-act="seDefault">Varsayılana dön</button></div>`);
+  }
+  document.addEventListener("change", (e) => {
+    const k = e.target.dataset.live; if (!k || !picked) return;
+    const value = e.target.value.trim();
+    if (k === "href" && value && !LiveEdit.safe(value)) return toast("Bağlantı #/ ya da https:// ile başlamalı.", "err");
+    (draft.homepage.edits ||= {})[picked.key] = { ...draft.homepage.edits[picked.key], [k]: value };
+    dirty = true; state(); send();
+  });
+  window.addEventListener("message", (e) => {
+    const f = $("#seFrame");
+    if (view !== "preview" || !f || e.source !== f.contentWindow || e.origin !== location.origin || !e.data?.stampedPick) return;
+    picked = e.data.stampedPick; $("#seForm").innerHTML = form(); state();
+  });
+  Actions.seDefault = () => { delete draft.homepage.edits?.[picked.key]; picked = null; dirty = true; paint(); };
+  Actions.seVideo = () => { draft.homepage.videos.push({ title: "Yeni video", category: "Interview", url: "", image: "" }); dirty = true; paint(); };
 
   function render(which) {
     view = which;
     draft = draft && dirty ? draft : fresh();
     requestAnimationFrame(mount);
-    return `<div class="se"><div><div id="seForm">${form()}</div>
+    const solo = view === "settings" || view === "videos";
+    return `<div class="se${solo ? " solo" : view === "preview" ? " live" : ""}"><div><div id="seForm">${form()}</div>
         <div class="se-save"><button class="btn" data-act="seSave">Kaydet ve yayınla</button><button class="btn quiet" data-act="seReset">Geri al</button><span class="meta" id="seState" role="status"></span></div></div>
-      <div class="se-preview"><div class="adm-actions"><button class="chip ${phone ? "" : "on"}" data-act="seDevice" data-v="">Masaüstü</button><button class="chip ${phone ? "on" : ""}" data-act="seDevice" data-v="1">Telefon</button></div>
-        <div class="se-screen"><iframe id="seFrame" src="${location.pathname}#/home" title="Site önizlemesi"></iframe></div></div></div>`;
+      ${solo ? "" : `<div class="se-preview"><div class="adm-actions"><button class="chip ${phone ? "" : "on"}" data-act="seDevice" data-v="">Masaüstü</button><button class="chip ${phone ? "on" : ""}" data-act="seDevice" data-v="1">Telefon</button></div>
+        <div class="se-screen"><iframe id="seFrame" src="${location.pathname}#/home" title="Site önizlemesi"></iframe></div></div>`}</div>`;
   }
 
-  const send = () => $("#seFrame")?.contentWindow.postMessage({ stampedPreview: draft }, location.origin);
+  const send = () => $("#seFrame")?.contentWindow.postMessage({ stampedPreview: draft, edit: view === "preview" }, location.origin);
   const state = () => { const el = $("#seState"); if (el) el.textContent = dirty ? "Kaydedilmemiş değişiklik var" : ""; };
   function size() {
     const f = $("#seFrame"); if (!f) return;
@@ -90,9 +118,10 @@ const SiteEditor = (() => {
     f.style.cssText = `width:${w}px;height:${box.clientHeight / k}px;transform:scale(${k});left:${(box.clientWidth - w * k) / 2}px`;
   }
   function mount() {
+    state();
     const f = $("#seFrame"); if (!f) return;
     f.addEventListener("load", send);
-    size(); state();
+    size();
   }
   window.addEventListener("resize", size);
 
@@ -155,6 +184,7 @@ const SiteEditor = (() => {
     const apply = () => {
       if (!DB.ready || !$("#pub")) return setTimeout(apply, 150);
       Object.assign(DB.s, e.data.stampedPreview);
+      LiveEdit.mode(!!e.data.edit);
       applySettings();
       $("#pub").remove();
       Router.refresh();

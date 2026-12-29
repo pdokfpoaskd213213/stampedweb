@@ -20,6 +20,7 @@ const FILES = [
   "/js/09d-admin.js",
   "/js/09e-site.js",
   "/js/09f-notes.js",
+  "/js/09g-watch.js",
   "/js/12-boot.js"
 ];
 
