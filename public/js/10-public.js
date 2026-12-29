@@ -624,14 +624,6 @@ const Public = (() => {
       <div class="wrap">${list.length ? trackTable(list) + `<div style="margin-top:16px"><button class="btn quiet sm" data-act="clearSaved">${icon("trash", "sm")} Listeyi temizle</button></div>` : emptyState("Henüz bir şey yok", "Şarkı sayfasındaki kaydet düğmesiyle buraya ekleyebilirsin.", `<a class="btn sm" href="#/songs">Şarkılara göz at</a>`)}</div>`;
   }
   Actions.clearSaved = async () => { if (await confirmDialog({ title: "Kayıtlar silinsin mi?", text: "Bu tarayıcıdaki kayıtlı şarkı listesinin tamamı silinir.", confirm: "Temizle", danger: true })) { commit((s) => (s.local.saved = [])); toast("Liste temizlendi"); } };
-  function profilePage() {
-    const me = REMOTE && REMOTE.member();
-    if (!me) return `<div class="wrap">${emptyState("Giriş yapmadın", "Profilini görmek için giriş yap.", REMOTE ? `<button class="btn sm" data-act="signIn">Giriş Yap</button>` : "")}</div>`;
-    const list = DB.pubAnns().filter((a) => contribName(a) === me.name).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return `<div class="wrap profile-page">
-      <div class="profile-me">${avatar(me.name, "", "lg")}<div><h1 class="h3">${esc(me.name)}</h1><div class="meta">Giriş yapan: ${esc(me.email.split("@")[0])}</div></div><button class="btn quiet sm" data-act="signOut">Çıkış yap</button></div>
-      <h2 class="h3" lang="tr">Yorumların</h2>${list.length ? list.map((a) => annEntry(a)).join("") : emptyState("Henüz boş", "Yazdığın anlamlar burada görünecek.")}</div>`;
-  }
   function notFound(what = "page") {
     return `<section class="wrap" style="padding:var(--s9) 0"><div class="kicker red">404</div><h1 class="h1" style="margin:12px 0 20px">${({artist:"Bu sanatçı",album:"Bu albüm",song:"Bu şarkı",page:"Bu sayfa"})[what] || "Bu sayfa"} arşivde yok.</h1><p class="lede">Yayından kaldırılmış, adı değişmiş ya da silinmiş olabilir.</p><div style="display:flex;gap:10px;margin-top:24px"><a class="btn" href="#/home">Ana sayfaya dön</a><a class="btn ghost" href="#/search?q=">Bunun yerine ara</a></div></section>`;
   }
@@ -654,7 +646,7 @@ const Public = (() => {
     const pages = {
       home: [home, null, "Ana sayfa"], discover: [discover, mountDiscover, "Keşfet"], artists: [artists, mountArtists, "Sanatçılar"], artist: [artistPage, null, "Sanatçı"],
       albums: [albums, mountAlbums, "Albümler"], album: [albumPage, null, "Albüm"], songs: [songsPage, mountSongs, "Şarkılar"], song: [SongPage.render, SongPage.mount, "Şarkı"],
-      meanings: [meanings, mountMeanings, "Sözler ve Anlamlar"], community: [community, null, "Topluluk"], search: [searchPage, mountSearchPage, "Arama"], saved: [savedPage, null, "Kaydedilenler"], profile: [profilePage, null, "Profil"], admin: [home, () => Account.adminEntry(), "Ana sayfa"]
+      meanings: [meanings, mountMeanings, "Sözler ve Anlamlar"], community: [community, null, "Topluluk"], search: [searchPage, mountSearchPage, "Arama"], saved: [savedPage, null, "Kaydedilenler"], profile: [(r) => Profile.render(r), null, "Profil"], admin: [home, () => Account.adminEntry(), "Ana sayfa"]
     };
     const [fn, mount, title] = pages[p0] || [() => notFound(), null, "Bulunamadı"];
     const main = $("#main");
