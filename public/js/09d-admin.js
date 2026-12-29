@@ -57,10 +57,13 @@ const Admin = (() => {
     const btn = (to, label, cls = "quiet") => `<button class="btn ${cls} sm" data-act="admStatus" data-table="${table}" data-id="${esc(x.id)}" data-to="${to}">${label}</button>`;
     const del = REMOTE.member().role === "admin" ? btn("delete", "Sil") : "";
     const actions = filter === "" ? btn("ok", "Onayla", "") + btn("rejected", "Reddet") : filter === "live" ? btn("hidden", "Gizle") + del : btn("ok", "Yayınla") + del;
-    return `<li class="adm-comment">
-      <div class="meta">${x.status === "flagged" ? `<span class="tag">İşaretli</span> ` : ""}${isAnn ? "Anlam" : "Yanıt"} · <b>${esc(isAnn ? DB.contributorName(x) : x.author)}</b> · ${song ? `<a class="link" href="#/song/${esc(song.id)}">${esc(song.title)}</a> · ` : ""}${relTime(x.createdAt)}</div>
-      ${isAnn ? `<blockquote>${esc(x.selectedLyric)}</blockquote><div class="body">${sanitize(x.content)}</div>${(x.refs || []).length ? `<div class="meta">${x.refs.map(esc).join("<br>")}</div>` : ""}` : `<p>${esc(x.body)}</p>`}
-      <div class="adm-actions">${actions}</div></li>`;
+    const name = isAnn ? DB.contributorName(x) : x.author;
+    return `<li class="qc${x.status === "flagged" ? " flagged" : ""}">
+      <header><i class="qc-av" aria-hidden="true">${esc((name || "?").trim().charAt(0))}</i>
+        <div class="qc-who"><b>${esc(name)}</b><span>${song ? `<a class="link" href="#/song/${esc(song.id)}">${esc(song.title)}</a> · ` : ""}${relTime(x.createdAt)}</span></div>
+        <span class="pill">${isAnn ? "Anlam" : "Yanıt"}</span>${x.status === "flagged" ? `<span class="pill warn">İşaretli</span>` : ""}</header>
+      ${isAnn ? `<blockquote>${esc(x.selectedLyric)}</blockquote><div class="qc-body">${sanitize(x.content)}</div>${(x.refs || []).length ? `<div class="qc-refs">${x.refs.map(esc).join("<br>")}</div>` : ""}` : `<p class="qc-body">${esc(x.body)}</p>`}
+      <footer>${actions}</footer></li>`;
   }
 
   function queue(filter) {
@@ -70,7 +73,7 @@ const Admin = (() => {
         <span class="meta">0 yazarsan her yorum onayından geçer.</span></form>`;
     return `${REMOTE.member().role === "admin" ? settings : ""}
       <div class="adm-filters">${Object.entries(FILTERS).map(([k, [label, st]]) => `<a class="chip ${k === filter ? "on" : ""}" href="#/admin/queue${k ? "/" + k : ""}">${label}<span class="c">${comments(st).length}</span></a>`).join("")}</div>
-      ${list.length ? `<ul class="adm-list">${list.map((i) => comment(i, filter)).join("")}</ul>` : emptyState("Burası boş", filter ? "Bu süzgeçte yorum yok." : "Onay bekleyen yorum yok.")}`;
+      ${list.length ? `<ul class="qc-list">${list.map((i) => comment(i, filter)).join("")}</ul>` : emptyState("Burası boş", filter ? "Bu süzgeçte yorum yok." : "Onay bekleyen yorum yok.")}`;
   }
 
   async function setStatus(b) {
@@ -215,15 +218,22 @@ const Admin = (() => {
     const isMod = REMOTE.member().role === "moderator"; /* moderatör yalnızca onay kuyruğunu görür */
     const section = isMod ? "queue" : r.path[1];
     const kind = KINDS[section] || ["queue", "home", "menu", "settings", "plan", "notes", "accounts", "characters"].includes(section) ? section : "", K = KINDS[kind];
-    const tabs = isMod ? [["queue", "Onay", waiting()]] : [["", "Genel bakış"], ["queue", "Onay", waiting()], ...Object.entries(KINDS).map(([k, v]) => [k, v.label]), ["home", "Ana sayfa"], ["menu", "Menü"], ["settings", "Ayarlar"], ["plan", "Plan"], ["notes", "Notlar"], ["accounts", "Hesaplar"], ["characters", "Karakterler"]];
+    const groups = isMod ? [["", [["queue", "Onay", waiting()]]]] : [
+      ["", [["", "Genel bakış"], ["queue", "Onay", waiting()]]],
+      ["İçerik", Object.entries(KINDS).map(([k, v]) => [k, v.label])],
+      ["Site", [["home", "Ana sayfa"], ["menu", "Menü"], ["settings", "Ayarlar"]]],
+      ["Ekip", [["plan", "Plan"], ["notes", "Notlar"], ["accounts", "Hesaplar"], ["characters", "Karakterler"]]]];
+    const link = ([k, l, c]) => `<a href="#/admin${k ? "/" + k : ""}"${kind === k ? ' class="on" aria-current="page"' : ""}>${l}${c ? `<span class="c">${c}</span>` : ""}</a>`;
+    const current = groups.flatMap((g) => g[1]).find((t) => t[0] === kind);
     requestAnimationFrame(() => {
-      const nav = $(".admin-page .tabs"), on = nav && $(".on", nav);
+      const nav = $(".adm-nav"), on = nav && $(".on", nav);
       if (on) nav.scrollLeft += on.getBoundingClientRect().right - nav.getBoundingClientRect().right;
     });
-    return `<div class="wrap admin-page"><h1 class="h3">Yönetim</h1>
-      <nav class="tabs" aria-label="Yönetim bölümleri">${tabs.map(([k, l, c]) => `<a href="#/admin${k ? "/" + k : ""}" class="${kind === k ? "on" : ""}">${l}${c ? `<span class="c">${c}</span>` : ""}</a>`).join("")}</nav>
+    return `<div class="wrap admin-page"><h1 class="h3">Yönetim</h1><div class="adm-shell">
+      <nav class="adm-nav" aria-label="Yönetim bölümleri">${groups.map(([title, list]) => `<div>${title ? `<span>${title}</span>` : ""}${list.map(link).join("")}</div>`).join("")}</nav>
+      <div class="adm-main"><h2 class="adm-title">${current ? current[1] : ""}</h2>
       ${K ? `<div class="adm-bar"><input class="inp" id="admSearch" type="search" aria-label="${K.label} içinde ara" placeholder="Search"><button class="btn" data-act="admEdit" data-kind="${kind}">Yeni ${K.one} ekle</button></div>
-        ${DB.s[kind].length ? `<ul class="adm-list">${byName(DB.s[kind], kind === "artists" || kind === "genres" ? "name" : "title").map((x) => row(kind, x)).join("")}</ul>` : emptyState("Henüz kayıt yok", "İlk kaydı yukarıdaki düğmeyle ekle.")}` : kind === "queue" ? queue(FILTERS[r.path[2]] ? r.path[2] : "") : ["home", "menu", "settings"].includes(kind) ? SiteEditor.render(kind) : kind === "plan" || kind === "notes" ? AdminNotes.render(kind === "plan" ? "plan" : "note") : kind ? peopleView(r.path) : overview()}</div>`;
+        ${DB.s[kind].length ? `<ul class="adm-list">${byName(DB.s[kind], kind === "artists" || kind === "genres" ? "name" : "title").map((x) => row(kind, x)).join("")}</ul>` : emptyState("Henüz kayıt yok", "İlk kaydı yukarıdaki düğmeyle ekle.")}` : kind === "queue" ? queue(FILTERS[r.path[2]] ? r.path[2] : "") : ["home", "menu", "settings"].includes(kind) ? SiteEditor.render(kind) : kind === "plan" || kind === "notes" ? AdminNotes.render(kind === "plan" ? "plan" : "note") : kind ? peopleView(r.path) : overview()}</div></div></div>`;
   }
 
   document.addEventListener("input", (e) => {
