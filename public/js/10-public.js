@@ -22,8 +22,8 @@ const Public = (() => {
             </div>
             <button class="icon-btn mobile-search" style="display:none" data-act="mobileSearch" aria-label="Search">${icon("search")}</button>
             <a class="icon-btn" href="#/saved" aria-label="Saved songs" id="savedBtn">${icon("bookmark")}</a>
-            ${REMOTE ? `<button class="icon-btn" id="accountBtn" data-act="account"></button>` : ""}
-            <button class="btn sm accent" data-act="contribute">${icon("plus", "sm")}<span>Contribute</span></button>
+            <button class="btn sm accent" id="mainBtn"></button>
+            <a class="icon-btn" id="profileBtn" href="#/profile" aria-label="Profile">${icon("user")}</a>
             <button class="icon-btn menu-btn" data-act="toggleNav" aria-label="Menu" aria-expanded="false">${icon("menu")}</button>
           </div>
         </div>
@@ -624,6 +624,14 @@ const Public = (() => {
       <div class="wrap">${list.length ? trackTable(list) + `<div style="margin-top:16px"><button class="btn quiet sm" data-act="clearSaved">${icon("trash", "sm")} Clear saved songs</button></div>` : emptyState("Nothing saved yet", "Use the Save button on any song page to keep it here.", `<a class="btn sm" href="#/songs">Browse songs</a>`)}</div>`;
   }
   Actions.clearSaved = async () => { if (await confirmDialog({ title: "Clear saved songs?", text: "This removes every song from your saved list in this browser.", confirm: "Clear", danger: true })) { commit((s) => (s.local.saved = [])); toast("Saved list cleared"); } };
+  function profilePage() {
+    const me = REMOTE && REMOTE.member();
+    if (!me) return `<div class="wrap">${emptyState("You're not signed in", "Sign in to see your profile.", REMOTE ? `<button class="btn sm" data-act="signIn">Sign In</button>` : "")}</div>`;
+    const list = DB.pubAnns().filter((a) => contribName(a) === me.name).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return `<div class="wrap profile-page">
+      <div class="profile-me">${avatar(me.name, "", "lg")}<div><h1 class="h3">${esc(me.name)}</h1><div class="meta">Signed in as ${esc(me.email.split("@")[0])}</div></div><button class="btn quiet sm" data-act="signOut">Sign out</button></div>
+      <h2 class="h3">Your meanings</h2>${list.length ? list.map((a) => annEntry(a)).join("") : emptyState("Nothing here yet", "Meanings you write will show up here.")}</div>`;
+  }
   function notFound(what = "page") {
     return `<section class="wrap" style="padding:var(--s9) 0"><div class="kicker red">404</div><h1 class="h1" style="margin:12px 0 20px">This ${what} isn't in the archive.</h1><p class="lede">It may have been unpublished, renamed or removed by an editor.</p><div style="display:flex;gap:10px;margin-top:24px"><a class="btn" href="#/home">Back to home</a><a class="btn ghost" href="#/search?q=">Search instead</a></div></section>`;
   }
@@ -636,18 +644,17 @@ const Public = (() => {
     if (!$("#pub")) { $("#root").innerHTML = shell(); mountSearch(); }
     const p0 = r.path[0] || "home";
     paintNav(routeKeyFor(p0));
-    const acc = $("#accountBtn");
-    if (acc) {
-      const me = REMOTE.member();
-      acc.style.display = me ? "" : "none";
-      acc.innerHTML = me ? avatar(me.name) : "";
-      acc.setAttribute("aria-label", me ? "Account: " + me.name : "Account");
-    }
+    /* giriş yoksa "Sign In"; girişte "Contribute" + profil (veritabanı yoksa giriş de yok) */
+    const me = REMOTE && REMOTE.member(), signedOut = !!REMOTE && !me;
+    const mainBtn = $("#mainBtn");
+    mainBtn.dataset.act = signedOut ? "signIn" : "contribute";
+    mainBtn.textContent = signedOut ? "Sign In" : "Contribute";
+    $("#profileBtn").style.display = me ? "" : "none";
     const st = DB.s.settings;
     const pages = {
       home: [home, null, "Home"], discover: [discover, mountDiscover, "Discover"], artists: [artists, mountArtists, "Artists"], artist: [artistPage, null, "Artist"],
       albums: [albums, mountAlbums, "Albums"], album: [albumPage, null, "Album"], songs: [songsPage, mountSongs, "Songs"], song: [SongPage.render, SongPage.mount, "Song"],
-      meanings: [meanings, mountMeanings, "Lyrics & Meanings"], community: [community, null, "Community"], search: [searchPage, mountSearchPage, "Search"], saved: [savedPage, null, "Saved"], admin: [home, () => Account.adminEntry(), "Home"]
+      meanings: [meanings, mountMeanings, "Lyrics & Meanings"], community: [community, null, "Community"], search: [searchPage, mountSearchPage, "Search"], saved: [savedPage, null, "Saved"], profile: [profilePage, null, "Profile"], admin: [home, () => Account.adminEntry(), "Home"]
     };
     const [fn, mount, title] = pages[p0] || [() => notFound(), null, "Not found"];
     const main = $("#main");

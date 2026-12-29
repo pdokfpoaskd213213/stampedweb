@@ -26,7 +26,7 @@ const Account = (() => {
 
   function open() {
     openModal({
-      title: "Admin sign in",
+      title: "Sign in",
       body: `<form class="auth-form" novalidate>
         <div class="field"><label for="auUser">Username</label><input class="inp" id="auUser" autocomplete="username" autocapitalize="none" spellcheck="false"></div>
         <div class="field"><label for="auPass">Password</label><input class="inp" id="auPass" type="password" autocomplete="current-password"></div>
@@ -63,15 +63,12 @@ const Account = (() => {
     if (!REMOTE.member()) open();
   }
 
-  Actions.account = () => {
-    const me = REMOTE.member();
-    if (!me) return open();
-    openModal({
-      title: esc(me.name),
-      body: `<p style="margin:0;color:var(--ink-2);font-size:15px">Signed in as ${esc(me.email.split("@")[0])}</p>`,
-      footer: `<button class="btn quiet" data-close>Close</button><button class="btn" data-out>Sign out</button>`,
-      onMount: (p, close) => p.querySelector("[data-out]").addEventListener("click", async () => { close(); await REMOTE.signOut(); toast("Signed out"); reload(); })
-    });
+  Actions.signIn = open;
+  Actions.signOut = async () => {
+    await REMOTE.signOut();
+    toast("Signed out");
+    location.hash = "#/home";
+    reload();
   };
 
   return { can, gate, open, adminEntry };

@@ -961,3 +961,13 @@ select.inp{appearance:none;-webkit-appearance:none;padding-right:32px;background
 .auth-form .btn{justify-content:center}
 .signin-gate{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px 14px;border:1px solid var(--rule)}
 .signin-gate p{margin:0;font-size:14px;color:var(--ink-2)}
+
+/* dar telefon: giriş yapılınca header tek satırda kalsın */
+@media (max-width:420px){.pub-top .wrap.bar{gap:10px;padding:0 12px}.pub-top .brand{flex:none}.pub-top .brand .word{font-size:24px;white-space:nowrap}.pub-top .top-actions{gap:0}.pub-top .top-actions .icon-btn{width:34px}}
+
+/* profil sayfası */
+.profile-page{padding-top:var(--s7);padding-bottom:var(--s8)}
+.profile-me{display:flex;align-items:center;gap:14px;margin-bottom:var(--s7)}
+.profile-me .btn{margin-left:auto}
+.profile-me h1,.profile-page>h2{margin:0}
+.profile-page>h2{padding-bottom:12px;border-bottom:1px solid var(--rule);margin-bottom:var(--s5)}
